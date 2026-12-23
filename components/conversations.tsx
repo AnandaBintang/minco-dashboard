@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Pager } from "./pager.tsx";
 import type { Query } from "./select.tsx";
+import { Avatar } from "./ui.tsx";
 import { readChatbot } from "../lib/chatbot.ts";
 import { longDate } from "../lib/format.ts";
 import { listChats, listUnrecognized, thread, type Contact } from "../lib/conversations.ts";
@@ -26,7 +28,7 @@ function Chats({ asked }: { asked: number }) {
   return (
     <>
       <div className="card scroll">
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th scope="col">Kreator</th>
@@ -37,9 +39,9 @@ function Chats({ asked }: { asked: number }) {
           <tbody>
             {data.chats.map((chat) => (
               <tr key={chat.chat}>
-                <th scope="row"><a href={chatLink(chat.chat)}>{who(chat)}</a></th>
-                <td>{time(chat.last)}</td>
-                <td>{chat.messages}</td>
+                <th scope="row"><Link className="person" href={chatLink(chat.chat)}><Avatar name={chat.name ?? ""} /> {who(chat)}</Link></th>
+                <td data-label="Pesan terakhir (WIB)">{time(chat.last)}</td>
+                <td data-label="Jumlah pesan">{chat.messages}</td>
               </tr>
             ))}
           </tbody>
@@ -55,13 +57,13 @@ function Thread({ chat, asked, message: target }: { chat: string; asked: number;
   if (!data) return <p className="card empty">Percakapan tidak ditemukan.</p>;
   return (
     <>
-      <p><a href={base}>Semua percakapan</a></p>
-      <h2>{who(data.contact)}</h2>
+      <p><Link href={base}>← Semua percakapan</Link></p>
+      <h2 className="person"><Avatar name={data.contact.name ?? ""} /> {who(data.contact)}</h2>
       {/* Page 1 is the newest, so "older" goes up. */}
       <Pager page={data.page} pages={data.pages} link={(page) => `${chatLink(chat)}&page=${page}`} previous="Lebih baru" next="Lebih lama" />
       <ol className="thread">
         {data.messages.map((message, i) => (
-          <li key={i} className={`card ${message.direction}`}>
+          <li key={i} className={message.direction}>
             <p className="note">{senders[message.direction]} · {time(message.at)}</p>
             <p className="text">{body(message)}</p>
           </li>
@@ -79,7 +81,7 @@ export function Unrecognized({ query }: { query: Query }) {
     <>
       <p className="note">{data.total.toLocaleString("id-ID")} pesan dijawab dengan balasan "pilihan belum tersedia" · sejak {longDate(new Date(data.since).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }))}</p>
       <div className="card scroll">
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th scope="col">Waktu (WIB)</th>
@@ -90,9 +92,9 @@ export function Unrecognized({ query }: { query: Query }) {
           <tbody>
             {data.messages.map((message, i) => (
               <tr key={i}>
-                <td>{time(message.at)}</td>
-                <td className="text">{body(message)}</td>
-                <td><a href={`${chatLink(message.chat)}&message=${message.id}`}>{who(message)}</a></td>
+                <td data-label="Waktu (WIB)">{time(message.at)}</td>
+                <td data-label="Pesan" className="text">{body(message)}</td>
+                <td data-label="Percakapan"><Link href={`${chatLink(message.chat)}&message=${message.id}`}>{who(message)}</Link></td>
               </tr>
             ))}
           </tbody>

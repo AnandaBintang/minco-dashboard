@@ -16,6 +16,7 @@
     "import:pas": "node scripts/import-pas.ts"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "bcryptjs": "3.0.3",
     "chart.js": "4.6.3",
     "next": "16.5.3",

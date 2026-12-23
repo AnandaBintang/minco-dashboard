@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Pending } from "./pending.tsx";
+
 export function Pager({ page, pages, link, previous = "Sebelumnya", next = "Berikutnya" }: {
   page: number;
   pages: number;
@@ -8,9 +11,9 @@ export function Pager({ page, pages, link, previous = "Sebelumnya", next = "Beri
   if (pages === 1) return null;
   return (
     <nav className="pager" aria-label="Halaman">
-      {page > 1 && <a href={link(page - 1)}>{previous}</a>}
+      {page > 1 && <Link href={link(page - 1)}>{previous}<Pending /></Link>}
       <span className="note">halaman {page} dari {pages}</span>
-      {page < pages && <a href={link(page + 1)}>{next}</a>}
+      {page < pages && <Link href={link(page + 1)}>{next}<Pending /></Link>}
     </nav>
   );
 }

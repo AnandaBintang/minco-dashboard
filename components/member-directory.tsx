@@ -1,11 +1,14 @@
 import { Chart } from "./chart.tsx";
+import { FilterForm } from "./filter-form.tsx";
 import { Pager } from "./pager.tsx";
-import { Select, type Query } from "./select.tsx";
+import { Search, Select, type Query } from "./select.tsx";
+import { ActiveFilters, Avatar } from "./ui.tsx";
 import { getDB } from "../lib/db.ts";
 import { importedLabel, longDate } from "../lib/format.ts";
 import { distributions, memberOptions, platforms, profileSummary, searchMembers, unknown } from "../lib/members.ts";
 import { roman } from "../lib/pas-profiles.ts";
 
+const headings = ["Nama", "Username", "Wilayah", "Niche", "Platform", "PAS Volume", "GMV TikTok", "Followers"];
 
 export function MemberDirectory({ query }: { query: Query }) {
   const db = getDB();
@@ -25,6 +28,15 @@ export function MemberDirectory({ query }: { query: Query }) {
       : `${longDate(summary.first!)} – ${longDate(summary.last)}`;
   const label = `${summary.count.toLocaleString("id-ID")} profil per ${dates}`;
   const same = (values: string[]) => values.map((value): [string, string] => [value, value]);
+  const active = (
+    [
+      ["q", `Cari: ${filter.q}`],
+      ["region", `Wilayah: ${filter.region}`],
+      ["niche", `Niche: ${filter.niche}`],
+      ["platform", `Platform: ${platforms[filter.platform as keyof typeof platforms] ?? filter.platform}`],
+      ["volume", `Vol ${roman[Number(filter.volume) - 1] ?? filter.volume}`],
+    ] as const
+  ).filter(([key]) => filter[key]);
 
   return (
     <>
@@ -37,23 +49,20 @@ export function MemberDirectory({ query }: { query: Query }) {
           <Chart
             key={title}
             caption={label}
-            data={{ title, kind: "bar", labels: entries.map(([name]) => name), series: [{ name: "Anggota", values: entries.map(([, n]) => n) }] }}
+            data={{ title, kind: "bar", horizontal: true, labels: entries.map(([name]) => name), series: [{ name: "Anggota", values: entries.map(([, n]) => n) }] }}
           />
         ))}
       </div>
 
       <h2 id="anggota">Daftar anggota</h2>
-      <form className="card filters" method="get" action="#anggota">
-        <label>
-          Nama atau username
-          <input type="search" name="q" defaultValue={filter.q} key={filter.q} />
-        </label>
+      <FilterForm action="#anggota">
+        <Search name="q" label="Nama atau username" value={filter.q} placeholder="Cari anggota…" />
         <Select name="region" label="Wilayah" value={filter.region} all="Semua" options={same(regions)} />
         <Select name="niche" label="Niche" value={filter.niche} all="Semua" options={same(niches)} />
         <Select name="platform" label="Platform" value={filter.platform} all="Semua" options={Object.entries(platforms)} />
         <Select name="volume" label="PAS Volume" value={filter.volume} all="Semua" options={volumes.map((v) => [v, `Vol ${roman[Number(v) - 1]}`])} />
-        <button type="submit">Cari</button>
-      </form>
+      </FilterForm>
+      <ActiveFilters filters={active.map(([key, text]) => ({ text, href: `?${new URLSearchParams({ ...filter, [key]: "" })}` }))} />
       <p className="note">
         {total.toLocaleString("id-ID")} anggota cocok · halaman {page} dari {pages}
       </p>
@@ -61,10 +70,10 @@ export function MemberDirectory({ query }: { query: Query }) {
         <p className="card empty">Tidak ada anggota untuk pencarian ini.</p>
       ) : (
         <div className="card scroll">
-          <table>
+          <table className="stack">
             <thead>
               <tr>
-                {["Nama", "Username", "Wilayah", "Niche", "Platform", "PAS Volume", "GMV TikTok", "Followers"].map((heading) => (
+                {headings.map((heading) => (
                   <th scope="col" key={heading}>{heading}</th>
                 ))}
               </tr>
@@ -72,14 +81,14 @@ export function MemberDirectory({ query }: { query: Query }) {
             <tbody>
               {members.map((member, i) => (
                 <tr key={i}>
-                  <th scope="row">{member.name || unknown}</th>
-                  <td>{member.username ? `@${member.username}` : unknown}</td>
-                  <td>{member.region}</td>
-                  <td>{member.niche || unknown}</td>
-                  <td>{member.shopee ? platforms.shopee : platforms.tiktok}</td>
-                  <td>{member.volume ? `Vol ${roman[member.volume - 1]}` : unknown}</td>
-                  <td>{member.gmv || unknown}</td>
-                  <td>{member.followers === null ? unknown : member.followers.toLocaleString("id-ID")}</td>
+                  <th scope="row"><span className="person"><Avatar name={member.name} /> {member.name || unknown}</span></th>
+                  <td data-label={headings[1]}>{member.username ? `@${member.username}` : unknown}</td>
+                  <td data-label={headings[2]}>{member.region}</td>
+                  <td data-label={headings[3]}>{member.niche || unknown}</td>
+                  <td data-label={headings[4]}>{member.shopee ? platforms.shopee : platforms.tiktok}</td>
+                  <td data-label={headings[5]}>{member.volume ? `Vol ${roman[member.volume - 1]}` : unknown}</td>
+                  <td data-label={headings[6]}>{member.gmv || unknown}</td>
+                  <td data-label={headings[7]}>{member.followers === null ? unknown : member.followers.toLocaleString("id-ID")}</td>
                 </tr>
               ))}
             </tbody>

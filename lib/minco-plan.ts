@@ -23,12 +23,12 @@ export function savePlan(db: DatabaseSync, plan: Plan, now = new Date()): void {
 }
 
 /** Empty strings mean "no filter". */
-export type Filter = { month: string; week: string; executor: string; type: string; status: string; share: string };
+export type Filter = { month: string; week: string; executor: string; type: string; pillar: string; status: string; share: string };
 
 export function listActivities(db: DatabaseSync, filter: Filter): Activity[] {
   const conditions = ["month = ?"];
   const values = [filter.month];
-  for (const [column, value] of [["week", filter.week], ["executor", filter.executor], ["type", filter.type]]) {
+  for (const [column, value] of [["week", filter.week], ["executor", filter.executor], ["type", filter.type], ["pillar", filter.pillar]]) {
     if (value) {
       conditions.push(`${column} = ?`);
       values.push(value);
@@ -57,6 +57,16 @@ export function currentWeek(db: DatabaseSync, today: string): { month: string; w
   return row ? { month: row.month as string, week: String(row.week) } : null;
 }
 
+/** Dated activities on Monday-to-Sunday weeks; weeks without any are left out. */
+export function calendarWeeks(activities: Activity[]): { date: string; items: Activity[] }[][] {
+  const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * 86_400_000).toISOString().slice(0, 10);
+  const byDate = Map.groupBy(activities.filter((activity) => activity.date), (activity) => activity.date!);
+  const mondays = new Set([...byDate.keys()].sort().map((date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7))));
+  return [...mondays].map((monday) =>
+    Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((date) => ({ date, items: byDate.get(date) ?? [] })),
+  );
+}
+
 export function filterOptions(db: DatabaseSync, month: string) {
   const list = (sql: string, ...values: string[]) => db.prepare(sql).all(...values).map((row) => String(row.value));
   return {
@@ -64,6 +74,7 @@ export function filterOptions(db: DatabaseSync, month: string) {
     weeks: list("SELECT DISTINCT week AS value FROM activities WHERE month = ? ORDER BY value", month),
     executors: list("SELECT DISTINCT executor AS value FROM activities WHERE executor <> '' ORDER BY value"),
     types: list("SELECT DISTINCT type AS value FROM activities WHERE type <> '' ORDER BY value"),
+    pillars: list("SELECT DISTINCT pillar AS value FROM activities WHERE pillar <> '' ORDER BY value"),
     importedAt: db.prepare("SELECT imported_at FROM activities WHERE month = ? LIMIT 1").get(month)?.imported_at as string | undefined,
   };
 }

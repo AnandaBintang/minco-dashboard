@@ -55,6 +55,7 @@ export function PASMembers() {
     title: "Total anggota PAS",
     kind: "line",
     labels: days.map((day) => shortDate(day.date)),
+    dates: days.map((day) => day.date),
     series: [{ name: "Total", values: days.map((day) => day.total) }],
   };
   const monthly: ChartData = {
@@ -72,7 +73,7 @@ export function PASMembers() {
 
   return (
     <>
-      <section className="card total">
+      <section className="card total dots">
         <p>
           Total resmi <strong>{number(latest.total)}</strong> anggota per {longDate(latest.date)}
         </p>

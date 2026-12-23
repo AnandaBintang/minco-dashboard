@@ -1,4 +1,8 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Chart } from "./chart.tsx";
+import { Pending } from "./pending.tsx";
+import { Icon, type IconName, Stats } from "./ui.tsx";
 import { analytics } from "../lib/analytics.ts";
 import { readChatbot } from "../lib/chatbot.ts";
 import { getDB } from "../lib/db.ts";
@@ -14,19 +18,31 @@ function Activities() {
   const db = getDB();
   const current = currentWeek(db, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }));
   if (!current) return empty;
-  const activities = listActivities(db, { month: current.month, week: "", executor: "", type: "", status: "", share: "" });
+  const activities = listActivities(db, { month: current.month, week: "", executor: "", type: "", pillar: "", status: "", share: "" });
   const done = activities.filter((activity) => activity.executeStatus === "done").length;
   const { importedAt } = filterOptions(db, current.month);
   const caption = `${monthLabel(current.month)} · ${importedLabel(importedAt!)}`;
+  const link = (status: string) => `/minco-plan?month=${current.month}&week=&status=${status}#aktivitas`;
   return (
     <>
       <p className="note">{caption}</p>
-      <ul className="card stats">
-        <li><strong>{number(activities.length)}</strong> aktivitas</li>
-        <li><strong>{number(done)}</strong> selesai</li>
-        <li><strong>{number(activities.length - done)}</strong> belum selesai</li>
-      </ul>
-      <Chart caption={caption} data={{ title: "Status aktivitas", kind: "doughnut", labels: ["Selesai", "Belum"], series: [{ name: "Aktivitas", values: [done, activities.length - done] }] }} />
+      <Stats
+        items={[
+          { value: number(activities.length), label: "aktivitas" },
+          { value: number(done), label: "selesai", share: done / activities.length },
+          { value: number(activities.length - done), label: "belum selesai" },
+        ]}
+      />
+      <Chart
+        caption={caption}
+        data={{
+          title: "Status aktivitas",
+          kind: "doughnut",
+          labels: ["Selesai", "Belum"],
+          series: [{ name: "Aktivitas", values: [done, activities.length - done] }],
+          links: [link("done"), link("pending")],
+        }}
+      />
     </>
   );
 }
@@ -41,13 +57,21 @@ function Members() {
   return (
     <>
       <p className="note">per {longDate(latest.date)} · {imported}</p>
-      <ul className="card stats">
-        <li><strong>{number(latest.total)}</strong> anggota</li>
-        {previous && <li><strong>{signed(latest.change)}</strong> dari catatan sebelumnya ({longDate(previous.date)})</li>}
-      </ul>
+      <Stats
+        items={[
+          { value: number(latest.total), label: "anggota" },
+          ...(previous ? [{ value: signed(latest.change), label: `dari catatan sebelumnya (${longDate(previous.date)})` }] : []),
+        ]}
+      />
       <Chart
         caption={`${longDate(days[0].date)} – ${longDate(latest.date)} · ${imported}`}
-        data={{ title: "Tren total PAS", kind: "line", labels: days.map((day) => shortDate(day.date)), series: [{ name: "Total", values: days.map((day) => day.total) }] }}
+        data={{
+          title: "Tren total PAS",
+          kind: "line",
+          labels: days.map((day) => shortDate(day.date)),
+          dates: days.map((day) => day.date),
+          series: [{ name: "Total", values: days.map((day) => day.total) }],
+        }}
       />
     </>
   );
@@ -60,16 +84,19 @@ function Chatbot() {
   return (
     <>
       <p className="note">{period} · pencatatan sejak {longDate(data.since)} · pesan terakhir {longDate(data.latest)}</p>
-      <ul className="card stats">
-        <li><strong>{number(data.conversations)}</strong> percakapan</li>
-        <li><strong>{number(data.creators)}</strong> kreator unik</li>
-      </ul>
+      <Stats
+        items={[
+          { value: number(data.conversations), label: "percakapan" },
+          { value: number(data.creators), label: "kreator unik" },
+        ]}
+      />
       <Chart
         caption={period}
         data={{
           title: "Pesan per hari",
           kind: "line",
           labels: data.days.map((day) => dayMonth(day.day)),
+          dates: data.days.map((day) => day.day),
           series: [
             { name: "Masuk dari kreator", values: data.days.map((day) => day.creator) },
             { name: "Keluar (chatbot dan Minco)", values: data.days.map((day) => day.bot + day.minco) },
@@ -80,21 +107,26 @@ function Chatbot() {
   );
 }
 
+function Module({ href, icon, title, children }: { href: string; icon: IconName; title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2>
+        <Link href={href}>
+          <Icon name={icon} /> {title} <span aria-hidden="true">→</span>
+          <Pending />
+        </Link>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 export function Overview() {
   return (
     <div className="modules">
-      <section>
-        <h2><a href="/minco-plan">Minco Plan</a></h2>
-        <Activities />
-      </section>
-      <section>
-        <h2><a href="/pas-members">PAS Members</a></h2>
-        <Members />
-      </section>
-      <section>
-        <h2><a href="/chatbot-analytics">Chatbot</a></h2>
-        <Chatbot />
-      </section>
+      <Module href="/minco-plan" icon="plan" title="Minco Plan"><Activities /></Module>
+      <Module href="/pas-members" icon="members" title="PAS Members"><Members /></Module>
+      <Module href="/chatbot-analytics" icon="chat" title="Chatbot"><Chatbot /></Module>
     </div>
   );
 }

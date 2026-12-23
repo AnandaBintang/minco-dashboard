@@ -1,5 +1,6 @@
 import { Chart } from "./chart.tsx";
-import { Select, type Query } from "./select.tsx";
+import type { Query } from "./select.tsx";
+import { Segmented, Stats } from "./ui.tsx";
 import { analytics, periods } from "../lib/analytics.ts";
 import { readChatbot } from "../lib/chatbot.ts";
 import { dayMonth, longDate, number } from "../lib/format.ts";
@@ -13,6 +14,18 @@ const menuNames: Record<string, string> = {
   reporting: "Reporting Campaign",
 };
 
+const base = "/chatbot-analytics";
+const views = [
+  ["", "Ringkasan"],
+  ["/conversations", "Riwayat percakapan"],
+  ["/unrecognized", "Pesan tidak dikenali"],
+] as const;
+
+/** Moves between the chatbot's three views. */
+export const ChatbotTabs = ({ current }: { current: (typeof views)[number][0] }) => (
+  <Segmented label="Chatbot" options={views.map(([path, text]) => ({ href: base + path, text, current: path === current }))} />
+);
+
 export function ChatbotAnalytics({ query }: { query: Query }) {
   const length = periods.find((days) => String(days) === query.days) ?? 30;
   const data = readChatbot((db) => analytics(db, length));
@@ -23,18 +36,19 @@ export function ChatbotAnalytics({ query }: { query: Query }) {
 
   return (
     <>
-      <form className="card filters" method="get">
-        <Select name="days" label="Periode" value={String(length)} options={periods.map((days) => [String(days), `${days} hari terakhir`])} />
-        <button type="submit">Terapkan</button>
-      </form>
-      <p className="note">
-        Pencatatan sejak {longDate(data.since)} · pesan terakhir {longDate(data.latest)} · menampilkan {period}
-      </p>
-      <ul className="card stats">
-        <li><strong>{number(data.conversations)}</strong> percakapan</li>
-        <li><strong>{number(data.creators)}</strong> kreator unik</li>
-        <li><strong>{number(data.helpRequests)}</strong> permintaan bantuan</li>
-      </ul>
+      <div className="section-head">
+        <p className="note">
+          Pencatatan sejak {longDate(data.since)} · pesan terakhir {longDate(data.latest)} · menampilkan {period}
+        </p>
+        <Segmented label="Periode" options={periods.map((days) => ({ href: `?days=${days}`, text: `${days} hari`, current: days === length }))} />
+      </div>
+      <Stats
+        items={[
+          { value: number(data.conversations), label: "percakapan" },
+          { value: number(data.creators), label: "kreator unik" },
+          { value: number(data.helpRequests), label: "permintaan bantuan" },
+        ]}
+      />
       <div className="charts">
         <Chart
           caption={period}
@@ -67,6 +81,7 @@ export function ChatbotAnalytics({ query }: { query: Query }) {
           data={{
             title: "Menu yang paling dipilih",
             kind: "bar",
+            horizontal: true,
             labels: data.menu.map((item) => `${menuNames[item.menu] ?? item.menu} · ${item.choice}`),
             series: [{ name: "Dipilih", values: data.menu.map((item) => item.count) }],
           }}

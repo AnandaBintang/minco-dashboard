@@ -184,6 +184,8 @@ test("ambiguous values are reported with sheet and row, not guessed", async () =
   }
   const page = await read("?month=2026-12&week=1");
   assert.match(page, /Selasa, 1 Desember 2026.*Satu.*Belum.*Belum dibagikan.*Tanggal tidak diketahui.*Tiga/);
+  // The calendar has no cell for undated activities, so it lists them below.
+  assert.match(await read("?month=2026-12&week=1&view=calendar"), /Sen 30 Nov .*Sel 1 Des .*Satu.*Tanggal tidak diketahui.*Tiga/);
 });
 
 test("repeated, backwards and unknown day labels are reported", async () => {
@@ -231,7 +233,7 @@ async function chart(query: string, title: string): Promise<string[]> {
   const figure = [...html.matchAll(/<figure.*?<\/figure>/gs)].map(([found]) => found).find((found) => found.includes(`>${title}</figcaption>`));
   assert.ok(figure, `no chart "${title}"`);
   return [...figure.split("<tbody>")[1].matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(([, row]) => {
-    const [label, ...values] = [...row.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/gs)].map(([, cell]) => cell);
+    const [label, ...values] = [...row.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/gs)].map(([, cell]) => cell.replace(/<[^>]+>/g, ""));
     return `${label}: ${values.join(", ")}`;
   });
 }
@@ -267,6 +269,30 @@ test("charts follow the filters and state their period and data date", async () 
   const page = await read(query);
   assert.match(page, /Maret 2027 · Minggu 2 · data diimpor \d/);
   assert.match(page, /Maret 2027 · semua minggu · data diimpor \d/);
+});
+
+test("each chart part links to the list filtered by it, and back when already chosen", async () => {
+  const links = async (query: string, title: string) => {
+    const html = await (await app.get(`/minco-plan${query}`, cookie)).text();
+    const figure = [...html.matchAll(/<figure.*?<\/figure>/gs)].map(([found]) => found).find((found) => found.includes(`>${title}</figcaption>`))!;
+    return [...figure.matchAll(/href="([^"#]*)#aktivitas"/g)].map(([, href]) => href.replaceAll("&amp;", "&"));
+  };
+  const query = "?month=2027-03&week=";
+  const [education] = (await links(query, "Aktivitas per pillar")).filter((href) => href.includes("Education"));
+  assert.deepEqual(await chart(education, "Aktivitas per pillar"), ["Education: 1"]);
+  // Clicking the chosen part again removes the filter.
+  const [back] = await links(education, "Aktivitas per pillar");
+  assert.deepEqual(await chart(back, "Aktivitas per pillar"), ["Campaign: 3", "Education: 1", "Tanpa pillar: 1"]);
+  const [, pending] = await links(query, "Status pelaksanaan");
+  assert.deepEqual(await chart(pending, "Status pelaksanaan"), ["Selesai: 0", "Belum: 3"]);
+  // Blank groups have no filter of their own.
+  assert.equal((await links(query, "Rencana vs selesai per Minco")).length, 2);
+});
+
+test("the calendar lays activities out from Monday to Sunday", async () => {
+  const march = await read("?month=2027-03&week=2&view=calendar");
+  assert.match(march, /Sen 8 Mar .*D .*Sel 9 Mar .*Min 14 Mar/);
+  assert.doesNotMatch(march, /Sen 1 Mar/);
 });
 
 test("the trend shows quiet weeks and survives an empty selected week", async () => {

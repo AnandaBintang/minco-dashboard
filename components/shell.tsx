@@ -1,45 +1,58 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { Pending } from "./pending.tsx";
+import { Icon } from "./ui.tsx";
 import { cookieName, isSignedIn } from "../lib/auth.ts";
 import { getDB } from "../lib/db.ts";
 
 const pages = [
-  { href: "/", title: "Overview" },
-  { href: "/minco-plan", title: "Minco Plan" },
-  { href: "/pas-members", title: "PAS Members" },
-  { href: "/chatbot-analytics", title: "Chatbot Analytics" },
+  { href: "/", title: "Overview", icon: "overview", about: "Ringkasan komunitas, aktivitas Minco, dan chatbot." },
+  { href: "/minco-plan", title: "Minco Plan", icon: "plan", about: "Rencana dan pelaksanaan aktivitas Minco per minggu." },
+  { href: "/pas-members", title: "PAS Members", icon: "members", about: "Pertumbuhan dan profil anggota komunitas PAS." },
+  { href: "/chatbot-analytics", title: "Chatbot Analytics", icon: "chat", about: "Interaksi kreator dengan chatbot WhatsApp." },
 ] as const;
 
 /**
  * The frame of every signed-in page. It checks the session, so each page must be
  * wrapped in it; load page data only inside components rendered as children.
  */
-export async function Shell({ path, title, children }: { path: (typeof pages)[number]["href"]; title?: string; children: ReactNode }) {
+export async function Shell({ path, title, tabs, children }: { path: (typeof pages)[number]["href"]; title?: string; tabs?: ReactNode; children: ReactNode }) {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !isSignedIn(getDB(), token)) redirect("/login");
+  const current = pages.find((page) => page.href === path)!;
 
   return (
-    <>
-      <header className="topbar">
+    <div className="shell">
+      <header className="sidebar dots">
         <p className="wordmark">
           SUPERSTAR <span>AGENCY</span>
         </p>
         <nav aria-label="Utama">
           {pages.map((page) => (
-            <a key={page.href} href={page.href} aria-current={page.href === path ? "page" : undefined}>
-              {page.title}
-            </a>
+            <Link key={page.href} href={page.href} aria-current={page === current ? "page" : undefined}>
+              <Icon name={page.icon} />
+              <span>{page.title}</span>
+              <Pending />
+            </Link>
           ))}
         </nav>
         <form method="post" action="/auth/logout">
-          <button type="submit">Keluar</button>
+          <button type="submit">
+            <Icon name="signout" />
+            <span>Keluar</span>
+          </button>
         </form>
       </header>
       <main className="content">
-        <h1>{title ?? pages.find((page) => page.href === path)!.title}</h1>
+        <div className="banner dots">
+          <h1>{title ?? current.title}</h1>
+          <p>{current.about}</p>
+          {tabs}
+        </div>
         {children}
       </main>
-    </>
+    </div>
   );
 }
