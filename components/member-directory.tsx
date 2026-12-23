@@ -1,11 +1,10 @@
 import { Chart } from "./chart.tsx";
 import { Select, type Query } from "./select.tsx";
 import { getDB } from "../lib/db.ts";
-import { formatDate, importedLabel } from "../lib/format.ts";
+import { importedLabel, longDate } from "../lib/format.ts";
 import { distributions, memberOptions, platforms, profileSummary, searchMembers, unknown } from "../lib/members.ts";
 import { roman } from "../lib/pas-profiles.ts";
 
-const longDate = (date: string) => formatDate(date, { day: "numeric", month: "long", year: "numeric" });
 
 export function MemberDirectory({ query }: { query: Query }) {
   const db = getDB();

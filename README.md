@@ -33,6 +33,7 @@ Totals come from the quarterly sheets `Q1` to `Q4`; net changes are computed fro
 | Variable | Default | Used by |
 |---|---|---|
 | `SQLITE_PATH` | `./data/dashboard.db` | all commands |
+| `CHATBOT_DB_PATH` | `../wa-chatbot/backend/data/sessions.db` | `pnpm start` (opened read-only) |
 | `HTTP_HOST` | `127.0.0.1` | `pnpm start` |
 | `HTTP_PORT` | `8081` | `pnpm start` |
 

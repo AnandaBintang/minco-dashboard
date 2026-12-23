@@ -1,13 +1,12 @@
 import { Chart } from "./chart.tsx";
 import { getDB } from "../lib/db.ts";
-import { formatDate, importedLabel, monthLabel } from "../lib/format.ts";
+import { formatDate, importedLabel, longDate, monthLabel } from "../lib/format.ts";
 import type { ChartData } from "../lib/minco-charts.ts";
 import { roman } from "../lib/pas-profiles.ts";
 import { dailyChanges, latestVolumes, monthlyChanges, recapImportedAt } from "../lib/pas.ts";
 
 const number = (value: number) => value.toLocaleString("id-ID");
 const signed = (value: number | null) => (value === null ? "-" : value > 0 ? `+${number(value)}` : number(value));
-const longDate = (date: string) => formatDate(date, { day: "numeric", month: "long", year: "numeric" });
 const shortDate = (date: string) => formatDate(date, { day: "numeric", month: "short", year: "numeric" });
 
 function Changes({ title, label, rows }: { title: string; label: string; rows: [string, number, number | null][] }) {

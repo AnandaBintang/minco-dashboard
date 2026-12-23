@@ -4,6 +4,9 @@
 export const formatDate = (value: string, options: Intl.DateTimeFormatOptions) =>
   new Date(value).toLocaleDateString("id-ID", { ...options, timeZone: "UTC" });
 
+export const longDate = (date: string) => formatDate(date, { day: "numeric", month: "long", year: "numeric" });
+export const dayMonth = (date: string) => formatDate(date, { day: "numeric", month: "short" });
+
 export const monthLabel = (month: string) => formatDate(`${month}-01`, { month: "long", year: "numeric" });
 
 export const importedLabel = (importedAt: string) =>

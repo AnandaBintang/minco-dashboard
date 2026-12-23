@@ -8,7 +8,12 @@ import { join } from "node:path";
 
 export function createApp() {
   const directory = mkdtempSync(join(tmpdir(), "dashboard-"));
-  const env = { ...process.env, SQLITE_PATH: join(directory, "dashboard.db"), NEXT_TELEMETRY_DISABLED: "1" };
+  const env = {
+    ...process.env,
+    SQLITE_PATH: join(directory, "dashboard.db"),
+    CHATBOT_DB_PATH: join(directory, "chatbot.db"),
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
   let server: ChildProcess;
   let base = "";
 
@@ -48,6 +53,17 @@ export function createApp() {
     }
   }
 
+  /** The text a signed-in user reads on a page. */
+  async function read(path: string, cookie: string): Promise<string> {
+    const response = await get(path, cookie);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    return html
+      .replace(/<script.*?<\/script>|<select.*?<\/select>|<!--.*?-->/gs, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+  }
+
   function stop(): void {
     server.kill();
     rmSync(directory, { recursive: true, force: true });
@@ -62,6 +78,7 @@ export function createApp() {
     post,
     signIn,
     session,
+    read,
     start,
     stop,
     get base() {
