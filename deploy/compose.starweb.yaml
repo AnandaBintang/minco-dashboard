@@ -1,0 +1,31 @@
+# VPS deployment of the dashboard only; the chatbot runs from its own project.
+# Secrets come from deploy/.env (not tracked).
+name: minco-dashboard
+
+services:
+  dashboard:
+    build:
+      context: ..
+    image: minco-dashboard:main
+    container_name: minco-dashboard
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DASHBOARD_DATABASE_URL:?}
+      CHATBOT_DATABASE_URL: ${DASHBOARD_CHATBOT_DATABASE_URL:?}
+    ports:
+      - "127.0.0.1:13094:8081"
+    networks:
+      - dashboard
+      - database
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  dashboard:
+    name: minco-dashboard-net
+  database:
+    external: true
+    name: indo-optik_indooptik
