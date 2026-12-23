@@ -14,9 +14,9 @@ type Row = Cell[];
 const header = ["Type", "Pillar", "Campaign Name", "Assign by", "Asset", null, "Execute by", "Status", "Shared by", "Share Status", "Notes (if any)"];
 const subheader = [null, null, null, null, "Wording", "Another", null, null, null, null, null];
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const activity = (campaign: string, over: Partial<Record<"type" | "assigner" | "executor" | "done" | "share" | "wording", string>> = {}): Row => [
+const activity = (campaign: string, over: Partial<Record<"type" | "assigner" | "executor" | "done" | "share" | "wording" | "pillar", string>> = {}): Row => [
   over.type ?? "Broadcast",
-  "Campaign",
+  over.pillar ?? "Campaign",
   campaign,
   over.assigner ?? "Lukas",
   over.wording ?? null,
@@ -223,4 +223,63 @@ test("imported activities are not served without a session", async () => {
   const response = await app.get("/minco-plan?month=2026-11&week=1");
   assert.equal(response.status, 307);
   assert.doesNotMatch(await response.text(), /Arioz/);
+});
+
+/** The numbers behind one chart, as "label: value, value" lines. */
+async function chart(query: string, title: string): Promise<string[]> {
+  const html = (await (await app.get(`/minco-plan${query}`, cookie)).text()).replaceAll("<!-- -->", "");
+  const figure = [...html.matchAll(/<figure.*?<\/figure>/gs)].map(([found]) => found).find((found) => found.includes(`>${title}</figcaption>`));
+  assert.ok(figure, `no chart "${title}"`);
+  return [...figure.split("<tbody>")[1].matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(([, row]) => {
+    const [label, ...values] = [...row.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/gs)].map(([, cell]) => cell);
+    return `${label}: ${values.join(", ")}`;
+  });
+}
+
+const march = () =>
+  sheet("Mar 27", [
+    {
+      first: day("2027-03-01"),
+      rows: [
+        activity("A", { executor: "Cece", pillar: "Education" }),
+        activity("B", { executor: "Cece", done: "", share: "Hold" }),
+        activity("C", { executor: "Valen", share: "" }),
+      ],
+    },
+    { first: day("2027-03-08"), rows: [activity("D", { executor: "Valen", done: "" }), activity("E", { executor: "", pillar: " ", done: "", share: "" })] },
+  ]);
+
+test("charts summarise status, executors, pillars and weeks", async () => {
+  apply(await workbook(march()));
+  const query = "?month=2027-03&week=";
+  assert.deepEqual(await chart(query, "Status pelaksanaan"), ["Selesai: 2", "Belum: 3"]);
+  assert.deepEqual(await chart(query, "Status sharing"), ["Shared: 2", "Hold: 1", "Belum dibagikan: 2"]);
+  assert.deepEqual(await chart(query, "Rencana vs selesai per Minco"), ["Cece: 2, 1", "Valen: 2, 1", "Belum ada pelaksana: 1, 0"]);
+  assert.deepEqual(await chart(query, "Aktivitas per pillar"), ["Campaign: 3", "Education: 1", "Tanpa pillar: 1"]);
+  assert.deepEqual(await chart(query, "Tren aktivitas mingguan"), ["Minggu 1: 3, 2", "Minggu 2: 2, 0"]);
+});
+
+test("charts follow the filters and state their period and data date", async () => {
+  const query = "?month=2027-03&week=2&executor=Valen";
+  assert.deepEqual(await chart(query, "Status pelaksanaan"), ["Selesai: 0", "Belum: 1"]);
+  // The trend keeps every week of the month, otherwise it would be one point.
+  assert.deepEqual(await chart(query, "Tren aktivitas mingguan"), ["Minggu 1: 1, 1", "Minggu 2: 1, 0"]);
+  const page = await read(query);
+  assert.match(page, /Maret 2027 · Minggu 2 · data diimpor \d/);
+  assert.match(page, /Maret 2027 · semua minggu · data diimpor \d/);
+});
+
+test("the trend shows quiet weeks and survives an empty selected week", async () => {
+  apply(
+    await workbook(
+      sheet("Apr 27", [
+        { first: day("2027-04-05"), rows: [activity("A", { executor: "Cece" })] },
+        { first: day("2027-04-12"), rows: [activity("B", { executor: "Valen" })] },
+        { first: day("2027-04-19"), rows: [activity("C", { executor: "Cece" })] },
+      ]),
+    ),
+  );
+  const expected = ["Minggu 1: 1, 1", "Minggu 2: 0, 0", "Minggu 3: 1, 1"];
+  assert.deepEqual(await chart("?month=2027-04&week=&executor=Cece", "Tren aktivitas mingguan"), expected);
+  assert.deepEqual(await chart("?month=2027-04&week=2&executor=Cece", "Tren aktivitas mingguan"), expected);
 });

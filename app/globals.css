@@ -52,6 +52,14 @@ input { font: inherit; padding: .5rem .75rem; border: 1px solid var(--border); b
 .filters button { border-color: var(--brand); }
 select { font: inherit; padding: .45rem .5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
 .note { color: var(--muted); font-size: .9rem; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+figure { margin: 0; min-width: 0; }
+figcaption { font-weight: 600; color: var(--brand-dark); }
+figure .note { margin: 0 0 .75rem; }
+.plot { position: relative; height: 15rem; }
+figure summary { margin-top: .75rem; font-size: .85rem; color: var(--muted); cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th, td { padding: .25rem .5rem; border-bottom: 1px solid var(--border); text-align: left; }
 .day { margin-top: 1rem; padding: 1rem 1.25rem; }
 .day h2 { margin: 0 0 .5rem; font-size: 1.05rem; color: var(--brand-dark); }
 .day small { font-weight: 400; color: var(--muted); }

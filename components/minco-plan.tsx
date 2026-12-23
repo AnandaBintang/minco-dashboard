@@ -1,3 +1,5 @@
+import { Chart } from "./chart.tsx";
+import { mincoCharts } from "../lib/minco-charts.ts";
 import type { Activity } from "../lib/minco-import.ts";
 import { currentWeek, filterOptions, listActivities, type Filter } from "../lib/minco-plan.ts";
 import { getDB } from "../lib/db.ts";
@@ -78,6 +80,13 @@ export function MincoPlan({ query }: { query: Query }) {
   if (!weeks.includes(filter.week)) filter.week = "";
   const activities = listActivities(db, filter);
   const days = Map.groupBy(activities, (activity) => `${activity.week}|${activity.date ?? ""}`);
+  const monthActivities = filter.week ? listActivities(db, { ...filter, week: "" }) : activities;
+  const charts = mincoCharts(activities, monthActivities, weeks);
+  const imported = importedAt
+    ? `data diimpor ${new Date(importedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}`
+    : "";
+  const caption = (week: string) =>
+    [monthLabel(filter.month), week ? `Minggu ${week}` : "semua minggu", imported].filter(Boolean).join(" · ");
   const same = (values: string[]) => values.map((value): [string, string] => [value, value]);
 
   return (
@@ -93,9 +102,18 @@ export function MincoPlan({ query }: { query: Query }) {
       </form>
       <p className="note">
         {activities.length} aktivitas
-        {importedAt && ` · data diimpor ${new Date(importedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}`}
+        {imported && ` · ${imported}`}
       </p>
       {activities.length === 0 && <p className="card empty">Tidak ada aktivitas untuk filter ini.</p>}
+      {monthActivities.length > 0 && (
+        <div className="charts">
+          {activities.length > 0 &&
+            [charts.execution, charts.sharing, charts.perExecutor, charts.perPillar].map((data) => (
+              <Chart key={data.title} data={data} caption={caption(filter.week)} />
+            ))}
+          <Chart data={charts.trend} caption={caption("")} />
+        </div>
+      )}
       {[...days].map(([key, items]) => (
         <section key={key} className="card day">
           <h2>

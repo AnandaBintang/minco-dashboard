@@ -4,10 +4,10 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Status distribution, execution and share shown separately
-- [ ] Planned versus completed Activities per executor
-- [ ] Activities per pillar
-- [ ] Weekly Activity trend
-- [ ] Charts follow the page filters and show their period and data date
+- [x] Status distribution, execution and share shown separately
+- [x] Planned versus completed Activities per executor
+- [x] Activities per pillar
+- [x] Weekly Activity trend
+- [x] Charts follow the page filters and show their period and data date
