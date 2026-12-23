@@ -1,36 +1,14 @@
 // Drives the built app over HTTP with a temporary database: `pnpm test`.
 import assert from "node:assert/strict";
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, statSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
+import { createApp } from "./app.ts";
 import { createLimiter, maxFailedSignIns, signInWindowMs } from "../lib/limiter.ts";
 
 const pages = { "/": "Overview", "/minco-plan": "Minco Plan", "/pas-members": "PAS Members", "/chatbot-analytics": "Chatbot Analytics" };
-const directory = mkdtempSync(join(tmpdir(), "dashboard-"));
-const env = { ...process.env, SQLITE_PATH: join(directory, "dashboard.db"), NEXT_TELEMETRY_DISABLED: "1" };
-let server: ChildProcess;
-let base: string;
-
-const addUser = (email: string, password: string) =>
-  spawnSync(process.execPath, ["scripts/user-add.ts", email], { env, input: `${password}\n`, encoding: "utf8" });
-
-const get = (path: string, cookie?: string) =>
-  fetch(base + path, { redirect: "manual", headers: cookie ? { cookie } : {} });
-
-const post = (path: string, form: Record<string, string>, headers: Record<string, string> = {}) =>
-  fetch(base + path, { method: "POST", redirect: "manual", headers, body: new URLSearchParams(form) });
-
-const signIn = (email: string, password: string) => post("/auth/login", { email, password });
-
-async function session(): Promise<string> {
-  const response = await signIn("cece@example.com", "rahasia-123");
-  assert.equal(response.headers.get("location"), "/");
-  return response.headers.getSetCookie()[0].split(";")[0];
-}
+const app = createApp();
+const { env, addUser, get, post, signIn, session } = app;
 
 async function expectSignInPage(path: string, cookie?: string) {
   const response = await get(path, cookie);
@@ -40,29 +18,10 @@ async function expectSignInPage(path: string, cookie?: string) {
 
 before(async () => {
   assert.equal(addUser("Cece@Example.com", "rahasia-123").status, 0);
-  const port = await new Promise<number>((resolve) => {
-    const probe = createServer().listen(0, "127.0.0.1", () => {
-      const { port } = probe.address() as { port: number };
-      probe.close(() => resolve(port));
-    });
-  });
-  base = `http://127.0.0.1:${port}`;
-  server = spawn("node_modules/.bin/next", ["start", "-H", "127.0.0.1", "-p", String(port)], { env, stdio: "ignore" });
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await get("/login");
-      return;
-    } catch (error) {
-      if (attempt > 100) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
+  await app.start();
 });
 
-after(() => {
-  server.kill();
-  rmSync(directory, { recursive: true, force: true });
-});
+after(app.stop);
 
 test("every page requires a session", async () => {
   for (const path of Object.keys(pages)) {
@@ -159,6 +118,6 @@ test("a flood of sign-ins is turned away before password hashing", async () => {
 });
 
 test("an unreadable sign-in body is a bad request", async () => {
-  const response = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "text/plain" }, body: "nonsense" });
+  const response = await fetch(`${app.base}/auth/login`, { method: "POST", headers: { "content-type": "text/plain" }, body: "nonsense" });
   assert.equal(response.status, 400);
 });

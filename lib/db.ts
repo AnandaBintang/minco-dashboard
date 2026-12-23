@@ -10,6 +10,12 @@ CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
  role TEXT NOT NULL DEFAULT 'user'
 );
+CREATE TABLE IF NOT EXISTS activities (
+ id INTEGER PRIMARY KEY, month TEXT NOT NULL, week INTEGER NOT NULL, date TEXT, sheet_row INTEGER NOT NULL,
+ type TEXT NOT NULL, pillar TEXT NOT NULL, campaign TEXT NOT NULL, assigned_by TEXT NOT NULL,
+ wording TEXT NOT NULL, other_asset TEXT NOT NULL, executor TEXT NOT NULL, execute_status TEXT NOT NULL,
+ shared_by TEXT NOT NULL, share_status TEXT NOT NULL, notes TEXT NOT NULL, imported_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sessions (
  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  expires_at INTEGER NOT NULL

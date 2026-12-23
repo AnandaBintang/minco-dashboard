@@ -9,6 +9,10 @@
   --muted: #55607f;
   --border: #d9def0;
   --danger: #b3261e;
+  --success: #146c43;
+  --success-tint: #e6f4ec;
+  --warning: #8a5300;
+  --warning-tint: #fff2d9;
   --series-1: var(--brand);
   --series-2: var(--brand-dark);
   --series-3: #5c85ff;
@@ -42,3 +46,25 @@ input { font: inherit; padding: .5rem .75rem; border: 1px solid var(--border); b
 .topbar :focus-visible { outline-color: var(--on-brand); }
 .content { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
 .empty { color: var(--muted); }
+
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem; }
+.filters label { font-size: .85rem; }
+.filters button { border-color: var(--brand); }
+select { font: inherit; padding: .45rem .5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.note { color: var(--muted); font-size: .9rem; }
+.day { margin-top: 1rem; padding: 1rem 1.25rem; }
+.day h2 { margin: 0 0 .5rem; font-size: 1.05rem; color: var(--brand-dark); }
+.day small { font-weight: 400; color: var(--muted); }
+.day details { border-top: 1px solid var(--border); }
+.day summary { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .5rem 0; cursor: pointer; }
+.type { min-width: 5.5rem; font-size: .85rem; color: var(--muted); }
+.campaign { flex: 1; min-width: 10rem; font-weight: 600; }
+.who { font-size: .9rem; }
+.badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--border); }
+.badge.done, .badge.shared { background: var(--success-tint); border-color: var(--success); color: var(--success); }
+.badge.hold { background: var(--warning-tint); border-color: var(--warning); color: var(--warning); }
+.badge.pending { color: var(--muted); }
+.day dl { display: grid; gap: .5rem; margin: 0 0 1rem; padding: .75rem 1rem; background: var(--background); border-radius: 8px; }
+.day dl div { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr; gap: .75rem; }
+.day dt { color: var(--muted); }
+.day dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

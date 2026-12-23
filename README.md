@@ -14,6 +14,15 @@ pnpm dev                        # http://localhost:8081
 
 Production: `pnpm build`, then `pnpm start`.
 
+## Import data
+
+```bash
+pnpm import:minco "samples/Minco Plan.xlsx"           # preview: counts and warnings
+pnpm import:minco "samples/Minco Plan.xlsx" --apply   # replace those months
+```
+
+The workbook keeps the team's layout: one sheet per month named like `Oct 26`, week blocks side by side, and rows with only a date separating the days. A renamed sheet or column rejects the whole file and changes nothing. Fix warnings in Excel and import again.
+
 | Variable | Default | Used by |
 |---|---|---|
 | `SQLITE_PATH` | `./data/dashboard.db` | all commands |

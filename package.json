@@ -11,18 +11,21 @@
     "start": "next start -H ${HTTP_HOST:-127.0.0.1} -p ${HTTP_PORT:-8081}",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "next build && node --test test/*.test.ts",
-    "user:add": "node scripts/user-add.ts"
+    "user:add": "node scripts/user-add.ts",
+    "import:minco": "node scripts/import-minco.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "read-excel-file": "9.3.32"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "write-excel-file": "4.1.21"
   }
 }
