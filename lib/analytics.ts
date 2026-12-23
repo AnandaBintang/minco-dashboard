@@ -9,6 +9,7 @@ export type DayActivity = { day: string; creator: number; bot: number; minco: nu
 
 export type Analytics = {
   since: string; // first recorded day
+  latest: string; // day of the last recorded message
   from: string;
   to: string;
   days: DayActivity[];
@@ -25,7 +26,9 @@ const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_40
 /** The last `length` days up to today, but not before recording started. */
 export function analytics(db: DatabaseSync, length: number, now = new Date()): Analytics {
   const day = `date(${jakarta("at")})`;
-  const since = db.prepare(`SELECT date(${jakarta("min(at)")}) AS day FROM message_log`).get()!.day as string;
+  const { since, latest } = db
+    .prepare(`SELECT date(${jakarta("min(at)")}) AS since, date(${jakarta("max(at)")}) AS latest FROM message_log`)
+    .get() as unknown as { since: string; latest: string };
   const to = now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const start = addDays(to, 1 - length);
   const from = since > start ? since : start;
@@ -70,5 +73,5 @@ export function analytics(db: DatabaseSync, length: number, now = new Date()): A
     .all(from, to) as unknown as { hour: number; count: number }[];
   for (const { hour, count } of perHour) hours[hour] = count;
 
-  return { since, from, to, days: [...days.values()], conversations, creators: creators.size, passed, helpRequests, menu, hours };
+  return { since, latest, from, to, days: [...days.values()], conversations, creators: creators.size, passed, helpRequests, menu, hours };
 }

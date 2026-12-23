@@ -4,10 +4,10 @@
 
 **Blocked by:** 04, 06, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Total, done and not-done Activities for the period
-- [ ] Latest PAS total and net change
-- [ ] Conversation and unique creator counts
-- [ ] One chart each for Activity status, PAS trend and daily messages
-- [ ] Every figure shows its period and data date
+- [x] Total, done and not-done Activities for the period
+- [x] Latest PAS total and net change
+- [x] Conversation and unique creator counts
+- [x] One chart each for Activity status, PAS trend and daily messages
+- [x] Every figure shows its period and data date

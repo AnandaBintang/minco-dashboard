@@ -15,7 +15,7 @@ const pages = [
  * The frame of every signed-in page. It checks the session, so each page must be
  * wrapped in it; load page data only inside components rendered as children.
  */
-export async function Shell({ path, title, children }: { path: (typeof pages)[number]["href"]; title?: string; children?: ReactNode }) {
+export async function Shell({ path, title, children }: { path: (typeof pages)[number]["href"]; title?: string; children: ReactNode }) {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !isSignedIn(getDB(), token)) redirect("/login");
 
@@ -38,7 +38,7 @@ export async function Shell({ path, title, children }: { path: (typeof pages)[nu
       </header>
       <main className="content">
         <h1>{title ?? pages.find((page) => page.href === path)!.title}</h1>
-        {children ?? <p className="card empty">Belum ada data.</p>}
+        {children}
       </main>
     </>
   );

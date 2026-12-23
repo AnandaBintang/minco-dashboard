@@ -2,7 +2,7 @@ import { Chart } from "./chart.tsx";
 import { Select, type Query } from "./select.tsx";
 import { analytics, periods } from "../lib/analytics.ts";
 import { readChatbot } from "../lib/chatbot.ts";
-import { dayMonth, longDate } from "../lib/format.ts";
+import { dayMonth, longDate, number } from "../lib/format.ts";
 
 /** The log keeps menu ids; these are their names in the chatbot's configs/faq.json. */
 const menuNames: Record<string, string> = {
@@ -20,7 +20,6 @@ export function ChatbotAnalytics({ query }: { query: Query }) {
 
   const period = `${longDate(data.from)} – ${longDate(data.to)}`;
   const labels = data.days.map((day) => dayMonth(day.day));
-  const number = (value: number) => value.toLocaleString("id-ID");
 
   return (
     <>
@@ -29,7 +28,7 @@ export function ChatbotAnalytics({ query }: { query: Query }) {
         <button type="submit">Terapkan</button>
       </form>
       <p className="note">
-        Pencatatan sejak {longDate(data.since)} · menampilkan {period}
+        Pencatatan sejak {longDate(data.since)} · pesan terakhir {longDate(data.latest)} · menampilkan {period}
       </p>
       <ul className="card stats">
         <li><strong>{number(data.conversations)}</strong> percakapan</li>
