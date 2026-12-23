@@ -1,0 +1,44 @@
+/* Superstar Agency palette, sampled from the logo. Charts reuse --series-*. */
+:root {
+  --brand: #0141fb;
+  --brand-dark: #0029a8;
+  --on-brand: #ffffff;
+  --surface: #ffffff;
+  --background: #f5f7fd;
+  --text: #0b1437;
+  --muted: #55607f;
+  --border: #d9def0;
+  --danger: #b3261e;
+  --series-1: var(--brand);
+  --series-2: var(--brand-dark);
+  --series-3: #5c85ff;
+  --series-4: #001a6b;
+  --series-5: #adc1ff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--background); }
+h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+.wordmark { margin: 0; font-weight: 800; letter-spacing: .02em; }
+.wordmark span { font-weight: 400; font-size: .7em; letter-spacing: .3em; }
+button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--on-brand); border-radius: 8px; padding: .5rem 1rem; background: var(--brand); color: var(--on-brand); }
+button:hover { background: var(--brand-dark); }
+:focus-visible { outline: 3px solid var(--series-3); outline-offset: 2px; }
+
+.signin { min-height: 100vh; display: grid; place-items: center; padding: 1rem; background: var(--brand); }
+.signin .card { width: min(100%, 22rem); }
+.signin .wordmark { color: var(--brand); margin-bottom: 1.5rem; font-size: 1.4rem; }
+.signin form { display: grid; gap: 1rem; }
+label { display: grid; gap: .25rem; font-weight: 600; }
+input { font: inherit; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: 8px; }
+.error { color: var(--danger); }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: .75rem 1.5rem; background: var(--brand); color: var(--on-brand); }
+.topbar nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-right: auto; }
+.topbar a { color: var(--on-brand); text-decoration: none; padding: .4rem .75rem; border-radius: 8px; }
+.topbar a:hover { background: var(--brand-dark); }
+.topbar a[aria-current] { background: var(--on-brand); color: var(--brand); font-weight: 600; }
+.topbar :focus-visible { outline-color: var(--on-brand); }
+.content { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
+.empty { color: var(--muted); }

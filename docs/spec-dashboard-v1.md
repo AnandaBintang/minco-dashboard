@@ -71,7 +71,7 @@ A read-only web dashboard behind a login, with Overview, Minco Plan, PAS Members
 ## Implementation Decisions
 
 ### Shape
-- Two processes: the existing chatbot and a new dashboard, both Go with SQLite, on the same server. The dashboard renders pages on the server and draws charts with Chart.js.
+- Two processes on the same server, each with SQLite: the existing chatbot (Go) and a new dashboard (Next.js App Router, TypeScript, `node:sqlite`, pnpm). There is no separate dashboard backend. Pages are rendered on the server and charts are drawn with Chart.js. Next.js was chosen over Go and Astro for the expected growth into data editing and several roles.
 - The dashboard owns its database (accounts, Activities, member profiles, member recap). It opens the chatbot database read-only.
 - No editing, user management, export, or upload screen.
 
