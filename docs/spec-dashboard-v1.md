@@ -76,7 +76,7 @@ A read-only web dashboard behind a login, with Overview, Minco Plan, PAS Members
 - No editing, user management, export, or upload screen.
 
 ### Brand
-- Superstar Agency palette, sampled from the logo: blue `#0141FB` as primary, white as surface and on-blue text (contrast 6.7:1).
+- Superstar Agency palette, after its Instagram feed: navy `#17255A` for large areas, muted blue `#2F4AA8` for accents, periwinkle for supporting series, white surfaces. The logo's `#0141FB` is not used on screen: it is too harsh over large areas.
 - Neutrals and chart series are tints and shades of that blue. Status colors may use other hues, always with a text label.
 
 ### Chatbot changes
