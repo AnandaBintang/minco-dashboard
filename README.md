@@ -23,6 +23,13 @@ pnpm import:minco "samples/Minco Plan.xlsx" --apply   # replace those months
 
 The workbook keeps the team's layout: one sheet per month named like `Oct 26`, week blocks side by side, and rows with only a date separating the days. A renamed sheet or column rejects the whole file and changes nothing. Fix warnings in Excel and import again.
 
+```bash
+pnpm import:pas "samples/PAS Members.xlsx"             # preview: days, latest totals, warnings
+pnpm import:pas "samples/PAS Members.xlsx" --apply     # replace all recap data
+```
+
+Totals come from the quarterly sheets `Q1` to `Q4`; net changes are computed from them.
+
 | Variable | Default | Used by |
 |---|---|---|
 | `SQLITE_PATH` | `./data/dashboard.db` | all commands |

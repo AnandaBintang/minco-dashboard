@@ -12,7 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "next build && node --test test/*.test.ts",
     "user:add": "node scripts/user-add.ts",
-    "import:minco": "node scripts/import-minco.ts"
+    "import:minco": "node scripts/import-minco.ts",
+    "import:pas": "node scripts/import-pas.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

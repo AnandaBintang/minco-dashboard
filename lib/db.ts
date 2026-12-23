@@ -16,6 +16,13 @@ CREATE TABLE IF NOT EXISTS activities (
  wording TEXT NOT NULL, other_asset TEXT NOT NULL, executor TEXT NOT NULL, execute_status TEXT NOT NULL,
  shared_by TEXT NOT NULL, share_status TEXT NOT NULL, notes TEXT NOT NULL, imported_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS pas_totals (
+ date TEXT PRIMARY KEY, total INTEGER NOT NULL, imported_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pas_volume_totals (
+ date TEXT NOT NULL REFERENCES pas_totals(date), volume INTEGER NOT NULL, total INTEGER NOT NULL,
+ PRIMARY KEY (date, volume)
+);
 CREATE TABLE IF NOT EXISTS sessions (
  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  expires_at INTEGER NOT NULL

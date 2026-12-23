@@ -1,0 +1,10 @@
+// Indonesian labels for stored dates.
+
+/** For YYYY-MM-DD or YYYY-MM-01 values, which carry no time zone. */
+export const formatDate = (value: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(value).toLocaleDateString("id-ID", { ...options, timeZone: "UTC" });
+
+export const monthLabel = (month: string) => formatDate(`${month}-01`, { month: "long", year: "numeric" });
+
+export const importedLabel = (importedAt: string) =>
+  `data diimpor ${new Date(importedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}`;

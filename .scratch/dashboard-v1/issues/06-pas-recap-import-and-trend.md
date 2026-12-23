@@ -4,10 +4,10 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The quarterly recap sheets provide daily totals, plus per PAS Volume totals where present
-- [ ] Net change per day and month is computed from totals, not read from the sheet
-- [ ] Zero totals and dates that contradict their month header are reported and left out
-- [ ] The preview, rejection of a bad file and atomic re-import behave as in the Minco Plan import
-- [ ] Tests import synthetic workbooks, then request pages
+- [x] The quarterly recap sheets provide daily totals, plus per PAS Volume totals where present
+- [x] Net change per day and month is computed from totals, not read from the sheet
+- [x] Zero totals and dates that contradict their month header are reported and left out
+- [x] The preview, rejection of a bad file and atomic re-import behave as in the Minco Plan import
+- [x] Tests import synthetic workbooks, then request pages

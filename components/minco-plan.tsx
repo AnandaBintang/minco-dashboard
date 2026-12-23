@@ -3,14 +3,12 @@ import { mincoCharts } from "../lib/minco-charts.ts";
 import type { Activity } from "../lib/minco-import.ts";
 import { currentWeek, filterOptions, listActivities, type Filter } from "../lib/minco-plan.ts";
 import { getDB } from "../lib/db.ts";
+import { formatDate, importedLabel, monthLabel } from "../lib/format.ts";
 
 export type Query = Record<string, string | string[] | undefined>;
 
-const utc = (value: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(value).toLocaleDateString("id-ID", { ...options, timeZone: "UTC" });
-const monthLabel = (month: string) => utc(`${month}-01`, { month: "long", year: "numeric" });
 const dayLabel = (date: string | null) =>
-  date ? utc(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Tanggal tidak diketahui";
+  date ? formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Tanggal tidak diketahui";
 
 const shareLabels = { shared: "Shared", hold: "Hold", "": "Belum dibagikan" };
 
@@ -82,9 +80,7 @@ export function MincoPlan({ query }: { query: Query }) {
   const days = Map.groupBy(activities, (activity) => `${activity.week}|${activity.date ?? ""}`);
   const monthActivities = filter.week ? listActivities(db, { ...filter, week: "" }) : activities;
   const charts = mincoCharts(activities, monthActivities, weeks);
-  const imported = importedAt
-    ? `data diimpor ${new Date(importedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })}`
-    : "";
+  const imported = importedAt ? importedLabel(importedAt) : "";
   const caption = (week: string) =>
     [monthLabel(filter.month), week ? `Minggu ${week}` : "semua minggu", imported].filter(Boolean).join(" · ");
   const same = (values: string[]) => values.map((value): [string, string] => [value, value]);
