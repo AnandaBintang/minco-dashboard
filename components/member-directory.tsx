@@ -1,4 +1,5 @@
 import { Chart } from "./chart.tsx";
+import { Pager } from "./pager.tsx";
 import { Select, type Query } from "./select.tsx";
 import { getDB } from "../lib/db.ts";
 import { importedLabel, longDate } from "../lib/format.ts";
@@ -85,12 +86,7 @@ export function MemberDirectory({ query }: { query: Query }) {
           </table>
         </div>
       )}
-      {pages > 1 && (
-        <nav className="pager" aria-label="Halaman">
-          {page > 1 && <a href={link(page - 1)}>Sebelumnya</a>}
-          {page < pages && <a href={link(page + 1)}>Berikutnya</a>}
-        </nav>
-      )}
+      <Pager page={page} pages={pages} link={link} />
     </>
   );
 }

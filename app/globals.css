@@ -87,3 +87,11 @@ input[type="search"] { font: inherit; padding: .45rem .5rem; border: 1px solid v
 .pager { display: flex; gap: 1rem; margin-top: .75rem; }
 .stats { display: flex; flex-wrap: wrap; gap: 1rem 3rem; list-style: none; margin: 0 0 1rem; padding: 1rem 1.25rem; }
 .stats strong { display: block; font-size: 1.75rem; color: var(--brand); }
+.content a { color: var(--brand); }
+.links { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.thread { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.thread li { max-width: 40rem; padding: .5rem 1rem; align-self: flex-start; }
+.thread li.bot, .thread li.minco { align-self: flex-end; }
+.thread li.minco { border-color: var(--brand); }
+.thread p { margin: 0; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }

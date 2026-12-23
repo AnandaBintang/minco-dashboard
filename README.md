@@ -41,6 +41,8 @@ The session cookie is `Secure`: browsers send it over HTTPS, and Chrome and Fire
 
 After 5 failed sign-ins an account waits 15 minutes; restarting the server clears the count.
 
+Chatbot history (names, numbers and message text) is visible under Chatbot Analytics to every signed-in account.
+
 ## Check
 
 ```bash

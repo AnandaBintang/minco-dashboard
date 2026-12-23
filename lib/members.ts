@@ -1,5 +1,6 @@
 // Reading member profiles: the directory and the community's make-up.
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { paginate } from "./paginate.ts";
 import { gmvRanges, roman } from "./pas-profiles.ts";
 
 export const unknown = "Tidak diketahui";
@@ -21,7 +22,6 @@ export type MemberFilter = { q: string; region: string; niche: string; platform:
 
 export const pageSize = 50;
 
-/** A page number out of range, or not a number, is moved to the nearest page. */
 export function searchMembers(db: DatabaseSync, filter: MemberFilter, asked: number): { total: number; page: number; pages: number; members: Member[] } {
   const conditions = ["1"];
   const values: SQLInputValue[] = [];
@@ -41,12 +41,11 @@ export function searchMembers(db: DatabaseSync, filter: MemberFilter, asked: num
 
   const where = conditions.join(" AND ");
   const total = db.prepare(`SELECT count(*) AS n FROM pas_profiles WHERE ${where}`).get(...values)!.n as number;
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(pages, Math.max(1, Math.floor(asked) || 1));
+  const { page, pages, offset } = paginate(total, pageSize, asked);
   const members = db
     .prepare(`SELECT region, name, username, followers, niche, gmv, shopee, volume FROM pas_profiles
       WHERE ${where} ORDER BY name COLLATE NOCASE, id LIMIT ? OFFSET ?`)
-    .all(...values, pageSize, (page - 1) * pageSize) as unknown as Member[];
+    .all(...values, pageSize, offset) as unknown as Member[];
   return { total, page, pages, members };
 }
 

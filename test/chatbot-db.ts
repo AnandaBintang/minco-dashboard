@@ -23,9 +23,9 @@ export type Message = {
   help?: boolean;
 };
 
-export function createChatbotDB(path: string) {
+export function createChatbotDB(path: string, { existing = false } = {}) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA journal_mode=WAL;
+  if (!existing) db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE message_log (
       event_id TEXT PRIMARY KEY, chat_id TEXT NOT NULL, direction TEXT NOT NULL, at TEXT NOT NULL,
       text TEXT, menu TEXT NOT NULL DEFAULT '', choice TEXT NOT NULL DEFAULT '',
@@ -34,7 +34,7 @@ export function createChatbotDB(path: string) {
     );
     CREATE TABLE contacts (chat_id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL);`);
   const insert = db.prepare("INSERT INTO message_log VALUES (?,?,?,?,?,?,?,?,?,?)");
-  let events = 0;
+  let events = existing ? (db.prepare("SELECT count(*) AS n FROM message_log").get()!.n as number) : 0;
   return {
     add(...messages: Message[]) {
       for (const m of messages) {
