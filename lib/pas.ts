@@ -1,14 +1,20 @@
-// Stored PAS recap totals: replacing them on import, reading them for pages.
+// Storing imported PAS data, and reading the recap totals for pages.
 import type { DatabaseSync } from "node:sqlite";
 import type { Recap } from "./pas-import.ts";
+import type { Profile } from "./pas-profiles.ts";
 
-/** Replaces all recap data, all or nothing. */
-export function saveRecap(db: DatabaseSync, recap: Recap, now = new Date()): void {
+/** Replaces all recap data and profiles together, all or nothing. */
+export function saveMembers(db: DatabaseSync, { recap, profiles }: { recap: Recap; profiles: Profile[] }, now = new Date()): void {
+  const insertProfile = db.prepare(`INSERT INTO pas_profiles(region, date, name, username, followers, niche, gmv, shopee, volume, imported_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`);
   const insert = db.prepare("INSERT INTO pas_totals(date, total, imported_at) VALUES (?,?,?)");
   const insertVolume = db.prepare("INSERT INTO pas_volume_totals(date, volume, total) VALUES (?,?,?)");
   db.exec("BEGIN IMMEDIATE");
   try {
-    db.exec("DELETE FROM pas_volume_totals; DELETE FROM pas_totals");
+    db.exec("DELETE FROM pas_volume_totals; DELETE FROM pas_totals; DELETE FROM pas_profiles");
+    for (const m of profiles) {
+      insertProfile.run(m.region, m.date, m.name, m.username, m.followers, m.niche, m.gmv, Number(m.shopee), m.volume, now.toISOString());
+    }
     for (const day of recap.days) {
       insert.run(day.date, day.total, now.toISOString());
       for (const { volume, total } of day.volumes) insertVolume.run(day.date, volume, total);

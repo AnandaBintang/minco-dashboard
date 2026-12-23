@@ -1,11 +1,11 @@
 import { Chart } from "./chart.tsx";
+import { Select, type Query } from "./select.tsx";
 import { mincoCharts } from "../lib/minco-charts.ts";
 import type { Activity } from "../lib/minco-import.ts";
 import { currentWeek, filterOptions, listActivities, type Filter } from "../lib/minco-plan.ts";
 import { getDB } from "../lib/db.ts";
 import { formatDate, importedLabel, monthLabel } from "../lib/format.ts";
 
-export type Query = Record<string, string | string[] | undefined>;
 
 const dayLabel = (date: string | null) =>
   date ? formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Tanggal tidak diketahui";
@@ -18,22 +18,6 @@ function readFilter(query: Query): Filter {
   if (filter.month) return filter;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   return { ...filter, ...currentWeek(getDB(), today) };
-}
-
-function Select({ name, label, value, all, options }: { name: string; label: string; value: string; all?: string; options: [string, string][] }) {
-  return (
-    <label>
-      {label}
-      <select name={name} defaultValue={value} key={value}>
-        {all && <option value="">{all}</option>}
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
 }
 
 function Item({ activity }: { activity: Activity }) {

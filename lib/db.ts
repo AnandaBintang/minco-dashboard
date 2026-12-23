@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS pas_volume_totals (
  date TEXT NOT NULL REFERENCES pas_totals(date), volume INTEGER NOT NULL, total INTEGER NOT NULL,
  PRIMARY KEY (date, volume)
 );
+CREATE TABLE IF NOT EXISTS pas_profiles (
+ id INTEGER PRIMARY KEY, region TEXT NOT NULL, date TEXT, name TEXT NOT NULL, username TEXT NOT NULL,
+ followers INTEGER, niche TEXT NOT NULL, gmv TEXT NOT NULL, shopee INTEGER NOT NULL, volume INTEGER,
+ imported_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sessions (
  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  expires_at INTEGER NOT NULL

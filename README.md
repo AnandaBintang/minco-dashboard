@@ -25,10 +25,10 @@ The workbook keeps the team's layout: one sheet per month named like `Oct 26`, w
 
 ```bash
 pnpm import:pas "samples/PAS Members.xlsx"             # preview: days, latest totals, warnings
-pnpm import:pas "samples/PAS Members.xlsx" --apply     # replace all recap data
+pnpm import:pas "samples/PAS Members.xlsx" --apply     # replace all recap data and profiles
 ```
 
-Totals come from the quarterly sheets `Q1` to `Q4`; net changes are computed from them.
+Totals come from the quarterly sheets `Q1` to `Q4`; net changes are computed from them. Every other sheet is read as a regional profile sheet (data date in row 1, header in row 2). Contact numbers, addresses and gender are not stored.
 
 | Variable | Default | Used by |
 |---|---|---|

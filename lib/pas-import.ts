@@ -2,6 +2,7 @@
 // month blocks side by side, each with a DATE column, optional per PAS Volume
 // columns and a total. The GAP and CHART columns are not read.
 import type { Sheet } from "./minco-import.ts";
+import { roman } from "./pas-profiles.ts";
 
 export type Day = {
   date: string; // YYYY-MM-DD
@@ -15,7 +16,6 @@ const monthNames = [
   "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
   "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
 ];
-const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const totalHeaders = ["TOTAL PESERTA", "TOTAL MEMBER"];
 
 const text = (value: unknown) => (value === null || value === undefined ? "" : String(value).trim());

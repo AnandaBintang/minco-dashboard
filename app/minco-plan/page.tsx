@@ -1,4 +1,5 @@
-import { MincoPlan, type Query } from "../../components/minco-plan.tsx";
+import { MincoPlan } from "../../components/minco-plan.tsx";
+import type { Query } from "../../components/select.tsx";
 import { Shell } from "../../components/shell.tsx";
 
 export const metadata = { title: "Minco Plan" };
