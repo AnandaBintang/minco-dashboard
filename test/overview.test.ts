@@ -8,7 +8,7 @@ import { saveMembers } from "../lib/pas.ts";
 import { createApp } from "./app.ts";
 import { at, createChatbotDB, jakartaDay } from "./chatbot-db.ts";
 
-const app = createApp();
+const app = await createApp();
 let cookie: string;
 
 const format = (value: string, options: Intl.DateTimeFormatOptions) =>
@@ -35,21 +35,21 @@ test("with no data every module says so", async () => {
 });
 
 test("the three modules are summarized with their periods and data dates", async () => {
-  const db = openDB(app.env.SQLITE_PATH);
-  savePlan(db, { months: [month], activities: [activity(1, "done"), activity(2, "done"), activity(3, "")], warnings: [] });
-  saveMembers(db, {
+  const db = await openDB(app.env.DATABASE_URL);
+  await savePlan(db, { months: [month], activities: [activity(1, "done"), activity(2, "done"), activity(3, "")], warnings: [] });
+  await saveMembers(db, {
     recap: { days: [{ date: "2026-10-01", total: 100, volumes: [] }, { date: "2026-10-02", total: 1130, volumes: [] }], warnings: [] },
     profiles: [],
   });
-  db.close();
-  const chatbot = createChatbotDB(app.env.CHATBOT_DB_PATH);
-  chatbot.add(
+  await db.end();
+  const chatbot = await createChatbotDB(app.env.CHATBOT_DATABASE_URL);
+  await chatbot.add(
     { chat: "a", at: at(1, "10:00:00") },
     { chat: "a", at: at(0, "00:00:00") },
     { chat: "b", at: at(0, "00:00:00") },
     { chat: "old", at: at(45, "10:00:00") },
   );
-  chatbot.close();
+  await chatbot.close();
 
   const page = await app.read("/", cookie);
   const imported = `data diimpor ${long(jakartaDay(0))}`;

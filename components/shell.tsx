@@ -20,7 +20,7 @@ const pages = [
  */
 export async function Shell({ path, title, tabs, children }: { path: (typeof pages)[number]["href"]; title?: string; tabs?: ReactNode; children: ReactNode }) {
   const token = (await cookies()).get(cookieName)?.value;
-  if (!token || !isSignedIn(getDB(), token)) redirect("/login");
+  if (!token || !(await isSignedIn(await getDB(), token))) redirect("/login");
   const current = pages.find((page) => page.href === path)!;
 
   return (

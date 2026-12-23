@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import { createApp } from "./app.ts";
 import { at, createChatbotDB, jakartaDay } from "./chatbot-db.ts";
 
-const app = createApp();
+const app = await createApp();
 let cookie: string;
 
 const list = "/chatbot-analytics/conversations";
@@ -26,9 +26,9 @@ test("without a chatbot database both views say there is no data", async () => {
 });
 
 test("chats are listed with name and number, newest first, and show all three senders in order", async () => {
-  const db = createChatbotDB(app.env.CHATBOT_DB_PATH);
-  db.contact("111@lid", "Sari Kreator", "+628111");
-  db.add(
+  const db = await createChatbotDB(app.env.CHATBOT_DATABASE_URL);
+  await db.contact("111@lid", "Sari Kreator", "+628111");
+  await db.add(
     { chat: "111@lid", at: at(2, "09:00:00"), text: "pertanyaan pertama" },
     { chat: "111@lid", at: at(2, "09:00:01"), direction: "bot", text: "jawaban bot" },
     { chat: "111@lid", at: at(2, "09:05:00"), direction: "minco", text: "jawaban minco" },
@@ -36,7 +36,7 @@ test("chats are listed with name and number, newest first, and show all three se
     { chat: "333@c.us", at: at(100, "10:00:00"), text: null, unrecognized: true },
     { chat: "333@c.us", at: at(1, "08:00:00"), text: "<script>alert(1)</script>", unrecognized: true },
   );
-  db.close();
+  await db.close();
 
   assert.match(await read(list), /222@c\.us.*333@c\.us.*Sari Kreator \+628111/);
   assert.match(await read(thread("111@lid")), /Sari Kreator \+628111.*Kreator.*pertanyaan pertama.*Chatbot.*jawaban bot.*Minco.*jawaban minco/);
@@ -72,9 +72,9 @@ test("both views require a session", async () => {
 });
 
 test("a long history is split into pages that start at the newest messages", async () => {
-  const db = createChatbotDB(app.env.CHATBOT_DB_PATH, { existing: true });
-  for (let i = 0; i < 205; i++) db.add({ chat: "444@c.us", at: at(3, `10:${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`), text: `nomor-${i};` });
-  db.close();
+  const db = await createChatbotDB(app.env.CHATBOT_DATABASE_URL);
+  for (let i = 0; i < 205; i++) await db.add({ chat: "444@c.us", at: at(3, `10:${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`), text: `nomor-${i};` });
+  await db.close();
   const newest = await read(thread("444@c.us"));
   assert.match(newest, /nomor-204;/);
   assert.doesNotMatch(newest, /nomor-4;/);
@@ -82,10 +82,10 @@ test("a long history is split into pages that start at the newest messages", asy
 });
 
 test("an unrecognized message links to the page that holds it, under its date and period", async () => {
-  const db = createChatbotDB(app.env.CHATBOT_DB_PATH, { existing: true });
-  db.add({ chat: "555@c.us", at: at(5, "07:00:00"), text: "tanya-lama;", unrecognized: true });
-  for (let i = 0; i < 250; i++) db.add({ chat: "555@c.us", at: at(4, `10:${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`), text: "lain" });
-  db.close();
+  const db = await createChatbotDB(app.env.CHATBOT_DATABASE_URL);
+  await db.add({ chat: "555@c.us", at: at(5, "07:00:00"), text: "tanya-lama;", unrecognized: true });
+  for (let i = 0; i < 250; i++) await db.add({ chat: "555@c.us", at: at(4, `10:${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`), text: "lain" });
+  await db.close();
   const long = (ago: number) => new Date(jakartaDay(ago)).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const short = new Date(jakartaDay(5)).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 

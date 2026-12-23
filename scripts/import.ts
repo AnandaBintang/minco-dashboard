@@ -1,14 +1,14 @@
 // The preview and apply steps shared by the workbook import commands.
-import type { DatabaseSync } from "node:sqlite";
+import type { Pool } from "mysql2/promise";
 import readExcelFile from "read-excel-file/node";
-import { openDB } from "../lib/db.ts";
+import { databaseURL, openDB } from "../lib/db.ts";
 import type { Sheet } from "../lib/minco-import.ts";
 
 type Importer<T extends { warnings: string[] }> = {
   command: string;
   parse: (sheets: Sheet[]) => T;
   summary: (parsed: T) => string[];
-  save: (db: DatabaseSync, parsed: T) => void;
+  save: (db: Pool, parsed: T) => Promise<void>;
   replaces: string; // said by the preview
   replaced: string; // said after applying
 };
@@ -27,9 +27,12 @@ export async function runImport<T extends { warnings: string[] }>({ command, par
     console.log(summary(parsed).join("\n"));
     if (parsed.warnings.length > 0) console.log(`\n${parsed.warnings.length} warnings:\n- ${parsed.warnings.join("\n- ")}`);
     if (apply) {
-      const db = openDB(process.env.SQLITE_PATH || "./data/dashboard.db");
-      save(db, parsed);
-      db.close();
+      const db = await openDB(databaseURL());
+      try {
+        await save(db, parsed);
+      } finally {
+        await db.end();
+      }
       console.log(`\nImported. ${replaced}`);
     } else {
       console.log(`\nPreview only, nothing changed. Run again with --apply to ${replaces}.`);

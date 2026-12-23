@@ -26,9 +26,9 @@ export const ChatbotTabs = ({ current }: { current: (typeof views)[number][0] })
   <Segmented label="Chatbot" options={views.map(([path, text]) => ({ href: base + path, text, current: path === current }))} />
 );
 
-export function ChatbotAnalytics({ query }: { query: Query }) {
+export async function ChatbotAnalytics({ query }: { query: Query }) {
   const length = periods.find((days) => String(days) === query.days) ?? 30;
-  const data = readChatbot((db) => analytics(db, length));
+  const data = await readChatbot((db) => analytics(db, length));
   if (!data) return <p className="card empty">Belum ada data.</p>;
 
   const period = `${longDate(data.from)} – ${longDate(data.to)}`;

@@ -1,14 +1,12 @@
 // Drives the built app over HTTP with a temporary database: `pnpm test`.
 import assert from "node:assert/strict";
-import { statSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
 import { createApp } from "./app.ts";
 import { createLimiter, maxFailedSignIns, signInWindowMs } from "../lib/limiter.ts";
 
 const pages = { "/": "Overview", "/minco-plan": "Minco Plan", "/pas-members": "PAS Members", "/chatbot-analytics": "Chatbot Analytics" };
-const app = createApp();
-const { env, addUser, get, post, signIn, session } = app;
+const app = await createApp();
+const { addUser, get, post, signIn, session } = app;
 
 async function expectSignInPage(path: string, cookie?: string) {
   const response = await get(path, cookie);
@@ -60,9 +58,7 @@ test("signing out ends the session", async () => {
 
 test("an expired session is refused", async () => {
   const cookie = await session();
-  const db = new DatabaseSync(env.SQLITE_PATH);
-  db.exec("UPDATE sessions SET expires_at = unixepoch() - 1");
-  db.close();
+  await app.query("UPDATE sessions SET expires_at = UNIX_TIMESTAMP() - 1");
   await expectSignInPage("/", cookie);
 });
 
@@ -92,7 +88,7 @@ test("the throttle lifts after its window and clears on success", () => {
   assert.ok(limiter.attempt("b", 0));
 });
 
-test("the account command validates input and stores a bcrypt hash", () => {
+test("the account command validates input and stores a bcrypt hash", async () => {
   for (const [email, password] of [
     ["cece@example.com", "rahasia-123"],
     ["new@example.com", "pendek"],
@@ -101,12 +97,9 @@ test("the account command validates input and stores a bcrypt hash", () => {
   ]) {
     assert.notEqual(addUser(email, password).status, 0, `${email} accepted`);
   }
-  const db = new DatabaseSync(env.SQLITE_PATH);
-  const user = db.prepare("SELECT role, password_hash FROM users WHERE email = 'cece@example.com'").get()!;
-  db.close();
+  const [user] = await app.query<{ role: string; password_hash: string }>("SELECT role, password_hash FROM users WHERE email = 'cece@example.com'");
   assert.equal(user.role, "user");
-  assert.match(user.password_hash as string, /^\$2[aby]\$/);
-  assert.equal(statSync(env.SQLITE_PATH).mode & 0o077, 0);
+  assert.match(user.password_hash, /^\$2[aby]\$/);
 });
 
 test("a flood of sign-ins is turned away before password hashing", async () => {

@@ -17,13 +17,13 @@ const shareOptions: [string, string][] = [["shared", "Shared"], ["hold", "Hold"]
 
 const jakartaToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
-function readFilter(query: Query): Filter {
+async function readFilter(query: Query): Promise<Filter> {
   const one = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : "");
   const filter = {
     month: one("month"), week: one("week"), executor: one("executor"), type: one("type"),
     pillar: one("pillar"), status: one("status"), share: one("share"),
   };
-  return filter.month ? filter : { ...filter, ...currentWeek(getDB(), jakartaToday()) };
+  return filter.month ? filter : { ...filter, ...(await currentWeek(await getDB(), jakartaToday())) };
 }
 
 const panelId = (activity: Activity) => `aktivitas-${activity.week}-${activity.sheetRow}`;
@@ -124,19 +124,19 @@ function Calendar({ activities }: { activities: Activity[] }) {
   );
 }
 
-export function MincoPlan({ query }: { query: Query }) {
-  const filter = readFilter(query);
+export async function MincoPlan({ query }: { query: Query }) {
+  const filter = await readFilter(query);
   if (!filter.month) return <p className="card empty">Belum ada data.</p>;
 
-  const db = getDB();
-  const { months, weeks, executors, types, pillars, importedAt } = filterOptions(db, filter.month);
+  const db = await getDB();
+  const { months, weeks, executors, types, pillars, importedAt } = await filterOptions(db, filter.month);
   // The week selector still holds the old month's choice after changing month.
   if (!weeks.includes(filter.week)) filter.week = "";
   const calendar = query.view === "calendar";
   const href = (change: Partial<Filter>, view = calendar) => `?${new URLSearchParams({ ...filter, ...change, ...(view && { view: "calendar" }) })}`;
 
-  const activities = listActivities(db, filter);
-  const monthActivities = filter.week ? listActivities(db, { ...filter, week: "" }) : activities;
+  const activities = await listActivities(db, filter);
+  const monthActivities = filter.week ? await listActivities(db, { ...filter, week: "" }) : activities;
   const charts = mincoCharts(activities, monthActivities, weeks);
   /** Clicking a part of a chart filters by it; clicking the chosen part again clears it. */
   const linked = ({ filter: { key, values }, ...data }: (typeof charts)["trend"]) => ({

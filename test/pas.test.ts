@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import writeXlsxFile from "write-excel-file/node";
 import { createApp } from "./app.ts";
 
-const app = createApp();
+const app = await createApp();
 
 type Cell = string | number | Date | null;
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);

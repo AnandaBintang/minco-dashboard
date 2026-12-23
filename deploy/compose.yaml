@@ -31,22 +31,23 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY:?}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:?}
-      SQLITE_PATH: /data/chatbot/sessions.db
+      DATABASE_URL: ${CHATBOT_DATABASE_URL:?}
       FAQ_PATH: /app/configs/faq.json
+    # MySQL runs on the host, not in this stack.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - ./data/chatbot:/data/chatbot
       - ${CHATBOT_DIR:-../../wa-chatbot}/backend/configs:/app/configs:ro
 
   dashboard:
     build: ..
     restart: unless-stopped
     environment:
-      SQLITE_PATH: /data/dashboard/dashboard.db
-      CHATBOT_DB_PATH: /data/chatbot/sessions.db
-    volumes:
-      - ./data/dashboard:/data/dashboard
-      # Writable for SQLite's WAL index; the dashboard opens the database read-only.
-      - ./data/chatbot:/data/chatbot
+      DATABASE_URL: ${DASHBOARD_DATABASE_URL:?}
+      # A user that may only SELECT from the chatbot's database.
+      CHATBOT_DATABASE_URL: ${DASHBOARD_CHATBOT_DATABASE_URL:?}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Behind the host's HTTPS reverse proxy only.
     ports:
       - "127.0.0.1:${DASHBOARD_PORT:-8081}:8081"

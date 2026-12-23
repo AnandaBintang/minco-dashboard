@@ -32,10 +32,10 @@ function Changes({ title, label, rows }: { title: string; label: string; rows: [
   );
 }
 
-export function PASMembers() {
-  const db = getDB();
-  const days = dailyChanges(db);
-  const importedAt = recapImportedAt(db);
+export async function PASMembers() {
+  const db = await getDB();
+  const days = await dailyChanges(db);
+  const importedAt = await recapImportedAt(db);
   if (days.length === 0 || !importedAt) return <p className="card empty">Belum ada data.</p>;
 
   const latest = days[days.length - 1];
@@ -46,7 +46,7 @@ export function PASMembers() {
       ? `${monthLabel(entry.month)} (sejak ${entry.since.length > 7 ? longDate(entry.since) : monthLabel(entry.since)})`
       : monthLabel(entry.month),
   }));
-  const volumes = latestVolumes(db);
+  const volumes = await latestVolumes(db);
   const imported = importedLabel(importedAt);
   const period = `${shortDate(days[0].date)} – ${shortDate(latest.date)}`;
   const caption = `${period} · ${imported}`;

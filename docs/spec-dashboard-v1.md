@@ -71,8 +71,8 @@ A read-only web dashboard behind a login, with Overview, Minco Plan, PAS Members
 ## Implementation Decisions
 
 ### Shape
-- Two processes on the same server, each with SQLite: the existing chatbot (Go) and a new dashboard (Next.js App Router, TypeScript, `node:sqlite`, pnpm). There is no separate dashboard backend. Pages are rendered on the server and charts are drawn with Chart.js. Next.js was chosen over Go and Astro for the expected growth into data editing and several roles.
-- The dashboard owns its database (accounts, Activities, member profiles, member recap). It opens the chatbot database read-only.
+- Two processes on the same server, each with its own database on the existing MySQL server: the existing chatbot (Go) and a new dashboard (Next.js App Router, TypeScript, `mysql2`, pnpm). There is no separate dashboard backend. Pages are rendered on the server and charts are drawn with Chart.js. Next.js was chosen over Go and Astro for the expected growth into data editing and several roles.
+- The dashboard owns its database (accounts, Activities, member profiles, member recap). It reads the chatbot database with a user that may only SELECT.
 - No editing, user management, export, or upload screen.
 
 ### Brand
@@ -86,7 +86,7 @@ A read-only web dashboard behind a login, with Overview, Minco Plan, PAS Members
 - Help requests are recorded even when the admin-group alert is debounced.
 - Store each chat's display name and phone number once, resolved through the gateway, because a `@lid` chat id is not a phone number. A failed lookup never blocks a reply.
 - Session cleanup does not delete log rows. The same periodic job nulls text older than 90 days.
-- Enable WAL so dashboard reads do not block the bot. The database stays owner-only, so both processes run as the same OS user.
+- The chatbot writes with its own database user, limited to its database; dashboard reads do not block it.
 - The chatbot PRD, database document, and agent instructions currently exclude history and analytics; update them with this change.
 
 ### Metric definitions

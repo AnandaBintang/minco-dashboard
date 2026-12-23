@@ -2,7 +2,7 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { addUser } from "../lib/auth.ts";
-import { openDB } from "../lib/db.ts";
+import { databaseURL, openDB } from "../lib/db.ts";
 
 async function readPassword(): Promise<string> {
   // Typed characters are swallowed so the password never shows on screen.
@@ -25,9 +25,13 @@ if (!email || rest.length > 0) {
   process.exit(1);
 }
 try {
-  const db = openDB(process.env.SQLITE_PATH || "./data/dashboard.db");
-  await addUser(db, email, await readPassword());
-  db.close();
+  const password = await readPassword();
+  const db = await openDB(databaseURL());
+  try {
+    await addUser(db, email, password);
+  } finally {
+    await db.end();
+  }
   console.log("Account created.");
 } catch (error) {
   console.error((error as Error).message);

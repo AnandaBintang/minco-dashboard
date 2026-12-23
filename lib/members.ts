@@ -1,5 +1,6 @@
 // Reading member profiles: the directory and the community's make-up.
-import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import type { Pool } from "mysql2/promise";
+import { select } from "./db.ts";
 import { paginate } from "./paginate.ts";
 import { gmvRanges, roman } from "./pas-profiles.ts";
 
@@ -22,53 +23,57 @@ export type MemberFilter = { q: string; region: string; niche: string; platform:
 
 export const pageSize = 50;
 
-export function searchMembers(db: DatabaseSync, filter: MemberFilter, asked: number): { total: number; page: number; pages: number; members: Member[] } {
+export async function searchMembers(db: Pool, filter: MemberFilter, asked: number): Promise<{ total: number; page: number; pages: number; members: Member[] }> {
   const conditions = ["1"];
-  const values: SQLInputValue[] = [];
-  const add = (condition: string, ...parameters: SQLInputValue[]) => {
+  const values: (string | number)[] = [];
+  const add = (condition: string, ...parameters: (string | number)[]) => {
     conditions.push(condition);
     values.push(...parameters);
   };
   const query = filter.q.trim().replace(/^@/, "");
   if (query) {
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-    add("(name LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\')", pattern, pattern);
+    // Backslash is MySQL's default LIKE escape.
+    add("(name LIKE ? OR username LIKE ?)", pattern, pattern);
   }
   if (filter.region) add("region = ?", filter.region);
   if (filter.niche) add("niche = ?", filter.niche);
   if (filter.platform === "shopee" || filter.platform === "tiktok") add("shopee = ?", Number(filter.platform === "shopee"));
-  if (filter.volume) add("volume = ?", Number(filter.volume));
+  if (filter.volume) add("volume = ?", Number(filter.volume) || 0);
 
   const where = conditions.join(" AND ");
-  const total = db.prepare(`SELECT count(*) AS n FROM pas_profiles WHERE ${where}`).get(...values)!.n as number;
+  const [{ n: total }] = await select<{ n: number }>(db, `SELECT count(*) AS n FROM pas_profiles WHERE ${where}`, values);
   const { page, pages, offset } = paginate(total, pageSize, asked);
-  const members = db
-    .prepare(`SELECT region, name, username, followers, niche, gmv, shopee, volume FROM pas_profiles
-      WHERE ${where} ORDER BY name COLLATE NOCASE, id LIMIT ? OFFSET ?`)
-    .all(...values, pageSize, offset) as unknown as Member[];
+  const members = await select<Member>(
+    db,
+    `SELECT region, name, username, followers, niche, gmv, shopee, volume FROM pas_profiles
+      WHERE ${where} ORDER BY name, id LIMIT ? OFFSET ?`,
+    [...values, pageSize, offset],
+  );
   return { total, page, pages, members };
 }
 
-export function memberOptions(db: DatabaseSync) {
-  const list = (column: "region" | "niche" | "volume") =>
-    db
-      .prepare(`SELECT DISTINCT ${column} AS value FROM pas_profiles WHERE ${column} IS NOT NULL AND ${column} <> '' ORDER BY value`)
-      .all()
+export async function memberOptions(db: Pool) {
+  const list = async (column: "region" | "niche" | "volume") =>
+    (await select<{ value: unknown }>(db, `SELECT DISTINCT ${column} AS value FROM pas_profiles WHERE LENGTH(${column}) > 0 ORDER BY value`))
       .map((row) => String(row.value));
-  return { regions: list("region"), niches: list("niche"), volumes: list("volume") };
+  return { regions: await list("region"), niches: await list("niche"), volumes: await list("volume") };
 }
 
 /** How many profiles there are, the sheets' data dates and the import time. */
-export function profileSummary(db: DatabaseSync) {
-  return db
-    .prepare("SELECT count(*) AS count, min(date) AS first, max(date) AS last, max(imported_at) AS importedAt FROM pas_profiles")
-    .get() as unknown as { count: number; first: string | null; last: string | null; importedAt: string | null };
+export async function profileSummary(db: Pool) {
+  const [summary] = await select<{ count: number; first: string | null; last: string | null; importedAt: string | null }>(
+    db,
+    "SELECT count(*) AS count, min(date) AS first, max(date) AS last, max(imported_at) AS importedAt FROM pas_profiles",
+  );
+  return summary;
 }
 
 export type Distribution = { title: string; entries: [string, number][] };
 
-export function distributions(db: DatabaseSync): Distribution[] {
-  const members = db.prepare("SELECT region, followers, niche, gmv, shopee, volume FROM pas_profiles").all() as unknown as Member[];
+export async function distributions(db: Pool): Promise<Distribution[]> {
+  const members = await select<Member>(db, "SELECT region, followers, niche, gmv, shopee, volume FROM pas_profiles ORDER BY id");
+  const { volumes } = await memberOptions(db);
   /** `order` fixes the categories; otherwise the largest comes first. Unknown is last. */
   const count = (title: string, key: (member: Member) => string, order?: string[]): Distribution => {
     const counts = new Map<string, number>(order?.map((label) => [label, 0]));
@@ -88,7 +93,7 @@ export function distributions(db: DatabaseSync): Distribution[] {
     count("Wilayah", (m) => m.region),
     count("Niche", (m) => m.niche),
     count("Platform", (m) => (m.shopee ? platforms.shopee : platforms.tiktok)),
-    count("PAS Volume", (m) => (m.volume ? `Vol ${roman[m.volume - 1]}` : ""), memberOptions(db).volumes.map((v) => `Vol ${roman[Number(v) - 1]}`)),
+    count("PAS Volume", (m) => (m.volume ? `Vol ${roman[m.volume - 1]}` : ""), volumes.map((v) => `Vol ${roman[Number(v) - 1]}`)),
     count("GMV TikTok", (m) => m.gmv, gmvRanges),
     count("Followers", (m) => (m.followers === null ? "" : brackets.find(([from]) => m.followers! >= from)![1]), brackets.map(([, label]) => label).reverse()),
   ];

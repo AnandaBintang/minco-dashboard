@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import writeXlsxFile from "write-excel-file/node";
 import { createApp } from "./app.ts";
 
-const app = createApp();
+const app = await createApp();
 
 type Cell = string | Date | null;
 /** type, pillar, campaign, assigner, wording, another, executor, execute status, sharer, share status, notes */

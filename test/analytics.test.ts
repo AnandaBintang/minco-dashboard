@@ -1,12 +1,13 @@
 // Fills a synthetic chatbot database, then reads the analytics page.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { readChatbot } from "../lib/chatbot.ts";
 import { createApp } from "./app.ts";
 import { at, createChatbotDB, jakartaDay } from "./chatbot-db.ts";
 
-const app = createApp();
+const app = await createApp();
 let cookie: string;
-let chatbot: ReturnType<typeof createChatbotDB>;
+let chatbot: Awaited<ReturnType<typeof createChatbotDB>>;
 
 const label = (ago: number) =>
   new Date(jakartaDay(ago)).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -25,9 +26,9 @@ test("without a chatbot database the page says there is no data", async () => {
 });
 
 test("messages, conversations and hours are counted by Jakarta day", async () => {
-  chatbot = createChatbotDB(app.env.CHATBOT_DB_PATH);
+  chatbot = await createChatbotDB(app.env.CHATBOT_DATABASE_URL);
   assert.match(await read(), /Belum ada data/);
-  chatbot.add(
+  await chatbot.add(
     // 23:59 and 00:00 Jakarta are the same UTC day but different days here.
     { chat: "a", at: at(3, "23:59:59") },
     { chat: "a", at: at(2, "00:00:00") },
@@ -59,10 +60,18 @@ test("messages, conversations and hours are counted by Jakarta day", async () =>
 });
 
 test("the period limits what is counted", async () => {
-  chatbot.add({ chat: "old", at: at(10, "12:00:00") });
+  await chatbot.add({ chat: "old", at: at(10, "12:00:00") });
   assert.match(await read("?days=30"), /5 percakapan/);
   const week = await read("?days=7");
   assert.match(week, /4 percakapan/);
   assert.match(week, /3 kreator unik/);
-  chatbot.close();
+  await chatbot.close();
+});
+
+test("an unconfigured chatbot database is no data, an unreachable one is an error", async () => {
+  const read = () => readChatbot(async () => "read");
+  delete process.env.CHATBOT_DATABASE_URL;
+  assert.equal(await read(), null);
+  process.env.CHATBOT_DATABASE_URL = "mysql://root@127.0.0.1:1/chatbot";
+  await assert.rejects(read, /ECONNREFUSED/);
 });

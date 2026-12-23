@@ -24,7 +24,9 @@ export async function POST(request: Request) {
   if (!limiter.attempt(account)) return seeOther("/login?error=throttled");
 
   hashing++;
-  const token = await signIn(getDB(), email, String(form.get("password") ?? "")).finally(() => hashing--);
+  const token = await getDB()
+    .then((db) => signIn(db, email, String(form.get("password") ?? "")))
+    .finally(() => hashing--);
   if (!token) {
     console.warn("sign in failed");
     return seeOther("/login?error=failed");

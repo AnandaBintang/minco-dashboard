@@ -1,20 +1,37 @@
-// Runs the built app on a free port with a temporary database.
+// Runs the built app on a free port with temporary databases on TEST_DATABASE_URL.
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { connect, select } from "../lib/db.ts";
 
-export function createApp() {
+const testServer = process.env.TEST_DATABASE_URL || "mysql://root@127.0.0.1:3399";
+
+async function onServer(...statements: string[]): Promise<void> {
+  const db = connect(testServer);
+  try {
+    for (const statement of statements) await db.query(statement);
+  } finally {
+    await db.end();
+  }
+}
+
+export async function createApp() {
   const directory = mkdtempSync(join(tmpdir(), "dashboard-"));
+  const id = randomBytes(6).toString("hex");
+  const databases = { dashboard: `test_dashboard_${id}`, chatbot: `test_chatbot_${id}` };
+  const url = (database: string) => Object.assign(new URL(testServer), { pathname: `/${database}` }).href;
+  await onServer(...Object.values(databases).map((database) => `CREATE DATABASE ${database}`));
   const env = {
     ...process.env,
-    SQLITE_PATH: join(directory, "dashboard.db"),
-    CHATBOT_DB_PATH: join(directory, "chatbot.db"),
+    DATABASE_URL: url(databases.dashboard),
+    CHATBOT_DATABASE_URL: url(databases.chatbot),
     NEXT_TELEMETRY_DISABLED: "1",
   };
-  let server: ChildProcess;
+  let server: ChildProcess | undefined;
   let base = "";
 
   /** Runs one of the operator scripts. */
@@ -64,14 +81,26 @@ export function createApp() {
       .replace(/\s+/g, " ");
   }
 
-  function stop(): void {
-    server.kill();
+  /** Queries one of the temporary databases. */
+  async function query<T>(sql: string, database = env.DATABASE_URL): Promise<T[]> {
+    const db = connect(database);
+    try {
+      return await select<T>(db, sql);
+    } finally {
+      await db.end();
+    }
+  }
+
+  async function stop(): Promise<void> {
+    server?.kill();
     rmSync(directory, { recursive: true, force: true });
+    await onServer(...Object.values(databases).map((database) => `DROP DATABASE IF EXISTS ${database}`));
   }
 
   return {
     directory,
     env,
+    query,
     script,
     addUser,
     get,

@@ -22,8 +22,8 @@ export function Conversations({ query }: { query: Query }) {
   return chat ? <Thread chat={chat} asked={asked} message={Number(query.message) || undefined} /> : <Chats asked={asked} />;
 }
 
-function Chats({ asked }: { asked: number }) {
-  const data = readChatbot((db) => listChats(db, asked));
+async function Chats({ asked }: { asked: number }) {
+  const data = await readChatbot((db) => listChats(db, asked));
   if (!data) return empty;
   return (
     <>
@@ -52,8 +52,8 @@ function Chats({ asked }: { asked: number }) {
   );
 }
 
-function Thread({ chat, asked, message: target }: { chat: string; asked: number; message?: number }) {
-  const data = readChatbot((db) => thread(db, chat, asked, target));
+async function Thread({ chat, asked, message: target }: { chat: string; asked: number; message?: number }) {
+  const data = await readChatbot((db) => thread(db, chat, asked, target));
   if (!data) return <p className="card empty">Percakapan tidak ditemukan.</p>;
   return (
     <>
@@ -73,8 +73,8 @@ function Thread({ chat, asked, message: target }: { chat: string; asked: number;
   );
 }
 
-export function Unrecognized({ query }: { query: Query }) {
-  const data = readChatbot((db) => listUnrecognized(db, Number(query.page)));
+export async function Unrecognized({ query }: { query: Query }) {
+  const data = await readChatbot((db) => listUnrecognized(db, Number(query.page)));
   if (!data) return empty;
   if (data.total === 0) return <p className="card empty">Belum ada pesan yang tidak dikenali.</p>;
   return (

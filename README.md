@@ -2,12 +2,15 @@
 
 Read-only dashboard for Superstar Agency: Minco Plan, PAS Members and chatbot activity. Scope: [docs/spec-dashboard-v1.md](docs/spec-dashboard-v1.md). Vocabulary: [CONTEXT.md](CONTEXT.md).
 
-Next.js (App Router) and SQLite through `node:sqlite`. Requires Node 24 or newer and pnpm.
+Next.js (App Router) and MySQL 8 through `mysql2`. Requires Node 24 or newer, pnpm and a MySQL server.
 
 ## Run
 
+Create a database (`CREATE DATABASE dashboard CHARACTER SET utf8mb4`); the tables are created on first use.
+
 ```bash
 pnpm install
+export DATABASE_URL=mysql://user:password@127.0.0.1:3306/dashboard   # the commands do not read .env
 pnpm user:add you@example.com   # asks for a password (8 characters or more)
 pnpm dev                        # http://localhost:8081
 ```
@@ -32,8 +35,8 @@ Totals come from the quarterly sheets `Q1` to `Q4`; net changes are computed fro
 
 | Variable | Default | Used by |
 |---|---|---|
-| `SQLITE_PATH` | `./data/dashboard.db` | all commands |
-| `CHATBOT_DB_PATH` | `../wa-chatbot/backend/data/sessions.db` | `pnpm start` (opened read-only) |
+| `DATABASE_URL` | none, required | all commands: the dashboard database |
+| `CHATBOT_DATABASE_URL` | none; unset shows no chatbot data | `pnpm dev`, `pnpm start` (only reads; give it a SELECT-only user) |
 | `HTTP_HOST` | `127.0.0.1` | `pnpm start` |
 | `HTTP_PORT` | `8081` | `pnpm start` |
 
@@ -43,6 +46,15 @@ After 5 failed sign-ins an account waits 15 minutes; restarting the server clear
 
 Chatbot history (names, numbers and message text) is visible under Chatbot Analytics to every signed-in account.
 
+## Move from SQLite
+
+```bash
+pnpm migrate:sqlite --dashboard data/dashboard.db --chatbot ../wa-chatbot/backend/data/sessions.db           # preview
+pnpm migrate:sqlite --dashboard data/dashboard.db --chatbot ../wa-chatbot/backend/data/sessions.db --apply
+```
+
+Each option may be left out. `--dashboard` writes to `DATABASE_URL`; `--chatbot` writes to `CHATBOT_DATABASE_URL`, which here needs a user that may write, after the new chatbot has created its tables. Server steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#moving-from-sqlite).
+
 ## Deploy
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -51,5 +63,5 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ```bash
 pnpm typecheck
-pnpm test        # builds, then drives the app over HTTP
+pnpm test        # builds, then drives the app over HTTP; needs a MySQL where it may create databases (TEST_DATABASE_URL, default mysql://root@127.0.0.1:3399)
 ```

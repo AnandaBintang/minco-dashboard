@@ -10,16 +10,16 @@ import { roman } from "../lib/pas-profiles.ts";
 
 const headings = ["Nama", "Username", "Wilayah", "Niche", "Platform", "PAS Volume", "GMV TikTok", "Followers"];
 
-export function MemberDirectory({ query }: { query: Query }) {
-  const db = getDB();
-  const summary = profileSummary(db);
+export async function MemberDirectory({ query }: { query: Query }) {
+  const db = await getDB();
+  const summary = await profileSummary(db);
   if (summary.count === 0) return null;
 
   const one = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : "");
   const filter = { q: one("q"), region: one("region"), niche: one("niche"), platform: one("platform"), volume: one("volume") };
-  const { total, page, pages, members } = searchMembers(db, filter, Number(one("page")));
+  const { total, page, pages, members } = await searchMembers(db, filter, Number(one("page")));
   const link = (to: number) => `?${new URLSearchParams({ ...filter, page: String(to) })}#anggota`;
-  const { regions, niches, volumes } = memberOptions(db);
+  const { regions, niches, volumes } = await memberOptions(db);
 
   const dates = !summary.last
     ? "tanggal tidak diketahui"
@@ -45,7 +45,7 @@ export function MemberDirectory({ query }: { query: Query }) {
         {label} · dari sheet profil wilayah, bukan total resmi · {importedLabel(summary.importedAt!)}
       </p>
       <div className="charts">
-        {distributions(db).map(({ title, entries }) => (
+        {(await distributions(db)).map(({ title, entries }) => (
           <Chart
             key={title}
             caption={label}

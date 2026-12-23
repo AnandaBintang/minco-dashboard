@@ -6,7 +6,6 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next build
 
-# The same user id as the chatbot image, which owns the database it reads.
 FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1

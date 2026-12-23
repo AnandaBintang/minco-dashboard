@@ -1,7 +1,8 @@
 // The numbers behind Chatbot Analytics. A conversation is one chat on one day
 // in which the creator sent a message.
-import type { DatabaseSync } from "node:sqlite";
+import type { Pool } from "mysql2/promise";
 import { jakarta } from "./chatbot.ts";
+import { select } from "./db.ts";
 
 export const periods = [7, 30, 90];
 
@@ -24,11 +25,12 @@ export type Analytics = {
 const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** The last `length` days up to today, but not before recording started. */
-export function analytics(db: DatabaseSync, length: number, now = new Date()): Analytics {
+export async function analytics(db: Pool, length: number, now = new Date()): Promise<Analytics> {
   const day = `date(${jakarta("at")})`;
-  const { since, latest } = db
-    .prepare(`SELECT date(${jakarta("min(at)")}) AS since, date(${jakarta("max(at)")}) AS latest FROM message_log`)
-    .get() as unknown as { since: string; latest: string };
+  const [{ since, latest }] = await select<{ since: string; latest: string }>(
+    db,
+    `SELECT date(${jakarta("min(at)")}) AS since, date(${jakarta("max(at)")}) AS latest FROM message_log`,
+  );
   const to = now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const start = addDays(to, 1 - length);
   const from = since > start ? since : start;
@@ -36,12 +38,14 @@ export function analytics(db: DatabaseSync, length: number, now = new Date()): A
   const within = `${day} BETWEEN ? AND ?`;
 
   // One row per chat and day that had anything in it.
-  const chats = db
-    .prepare(`SELECT ${day} AS day, chat_id AS chat,
+  const chats = await select<{ day: string; chat: string; creator: number; bot: number; minco: number; help: number }>(
+    db,
+    `SELECT ${day} AS day, chat_id AS chat,
         sum(direction = 'creator') AS creator, sum(direction = 'bot') AS bot, sum(direction = 'minco') AS minco,
         sum(help_request) AS help
-      FROM message_log WHERE ${within} GROUP BY 1, 2`)
-    .all(from, to) as unknown as { day: string; chat: string; creator: number; bot: number; minco: number; help: number }[];
+      FROM message_log WHERE ${within} GROUP BY 1, 2`,
+    [from, to],
+  );
 
   const days = new Map<string, DayActivity>();
   for (let d = from; d <= to; d = addDays(d, 1)) days.set(d, { day: d, creator: 0, bot: 0, minco: 0, conversations: 0 });
@@ -62,15 +66,19 @@ export function analytics(db: DatabaseSync, length: number, now = new Date()): A
     if (row.help > 0 || row.minco > 0) passed++;
   }
 
-  const menu = db
-    .prepare(`SELECT menu, choice, count(*) AS count FROM message_log
-      WHERE direction = 'creator' AND choice <> '' AND ${within} GROUP BY menu, choice ORDER BY count DESC, menu, choice`)
-    .all(from, to) as unknown as Analytics["menu"];
+  const menu = await select<Analytics["menu"][number]>(
+    db,
+    `SELECT menu, choice, count(*) AS count FROM message_log
+      WHERE direction = 'creator' AND choice <> '' AND ${within} GROUP BY menu, choice ORDER BY count DESC, menu, choice`,
+    [from, to],
+  );
   const hours = Array<number>(24).fill(0);
-  const perHour = db
-    .prepare(`SELECT CAST(strftime('%H', ${jakarta("at")}) AS INTEGER) AS hour, count(*) AS count FROM message_log
-      WHERE direction = 'creator' AND ${within} GROUP BY 1`)
-    .all(from, to) as unknown as { hour: number; count: number }[];
+  const perHour = await select<{ hour: number; count: number }>(
+    db,
+    `SELECT HOUR(${jakarta("at")}) AS hour, count(*) AS count FROM message_log
+      WHERE direction = 'creator' AND ${within} GROUP BY 1`,
+    [from, to],
+  );
   for (const { hour, count } of perHour) hours[hour] = count;
 
   return { since, latest, from, to, days: [...days.values()], conversations, creators: creators.size, passed, helpRequests, menu, hours };

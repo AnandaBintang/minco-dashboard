@@ -14,13 +14,13 @@ const empty = <p className="card empty">Belum ada data.</p>;
 const chatbotDays = 30;
 
 /** The month Minco Plan opens on. */
-function Activities() {
-  const db = getDB();
-  const current = currentWeek(db, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }));
+async function Activities() {
+  const db = await getDB();
+  const current = await currentWeek(db, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }));
   if (!current) return empty;
-  const activities = listActivities(db, { month: current.month, week: "", executor: "", type: "", pillar: "", status: "", share: "" });
+  const activities = await listActivities(db, { month: current.month, week: "", executor: "", type: "", pillar: "", status: "", share: "" });
   const done = activities.filter((activity) => activity.executeStatus === "done").length;
-  const { importedAt } = filterOptions(db, current.month);
+  const { importedAt } = await filterOptions(db, current.month);
   const caption = `${monthLabel(current.month)} · ${importedLabel(importedAt!)}`;
   const link = (status: string) => `/minco-plan?month=${current.month}&week=&status=${status}#aktivitas`;
   return (
@@ -47,13 +47,13 @@ function Activities() {
   );
 }
 
-function Members() {
-  const db = getDB();
-  const days = dailyChanges(db);
+async function Members() {
+  const db = await getDB();
+  const days = await dailyChanges(db);
   if (days.length === 0) return empty;
   const latest = days[days.length - 1];
   const previous = days.at(-2);
-  const imported = importedLabel(recapImportedAt(db)!);
+  const imported = importedLabel((await recapImportedAt(db))!);
   return (
     <>
       <p className="note">per {longDate(latest.date)} · {imported}</p>
@@ -77,8 +77,8 @@ function Members() {
   );
 }
 
-function Chatbot() {
-  const data = readChatbot((db) => analytics(db, chatbotDays));
+async function Chatbot() {
+  const data = await readChatbot((db) => analytics(db, chatbotDays));
   if (!data) return empty;
   const period = `${longDate(data.from)} – ${longDate(data.to)}`;
   return (

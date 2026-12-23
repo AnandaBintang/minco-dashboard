@@ -6,6 +6,6 @@ import { isSameOrigin, seeOther, sessionCookie } from "../../../lib/http.ts";
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new Response("forbidden", { status: 403 });
   const token = (await cookies()).get(cookieName)?.value;
-  if (token) signOut(getDB(), token);
+  if (token) await signOut(await getDB(), token);
   return seeOther("/login", sessionCookie(cookieName, "", 0));
 }
