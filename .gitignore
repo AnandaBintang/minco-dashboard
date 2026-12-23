@@ -1,0 +1,7 @@
+# Real member data: names, phone numbers, addresses
+samples/
+
+*.db
+*.db-shm
+*.db-wal
+.env
