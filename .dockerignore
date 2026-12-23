@@ -1,0 +1,12 @@
+# Never put member data or local databases into an image.
+samples
+data
+deploy
+*.db
+*.db-shm
+*.db-wal
+.env
+node_modules
+.next
+.git
+.scratch

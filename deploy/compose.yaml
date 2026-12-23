@@ -1,0 +1,52 @@
+# Run from this directory: docker compose up -d --build. See ../docs/DEPLOYMENT.md.
+name: creator-community
+
+services:
+  waha:
+    image: ${WAHA_IMAGE:?set WAHA_IMAGE to a pinned GOWS image}
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?}
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?}
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_HOOK_URL: http://chatbot:8080/webhooks/whatsapp
+      WHATSAPP_HOOK_EVENTS: message.any
+      WHATSAPP_HOOK_HMAC_KEY: ${WEBHOOK_SECRET:?}
+    volumes:
+      - ./data/waha:/app/.sessions
+    # For scanning the QR code through an SSH tunnel. Never expose it publicly.
+    ports:
+      - "127.0.0.1:${WAHA_PORT:-3000}:3000"
+
+  chatbot:
+    build: ${CHATBOT_DIR:-../../wa-chatbot}/backend
+    restart: unless-stopped
+    depends_on: [waha]
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: info
+      HTTP_PORT: "8080"
+      WAHA_BASE_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY:?}
+      WAHA_SESSION: ${WAHA_SESSION:-default}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?}
+      SQLITE_PATH: /data/chatbot/sessions.db
+      FAQ_PATH: /app/configs/faq.json
+    volumes:
+      - ./data/chatbot:/data/chatbot
+      - ${CHATBOT_DIR:-../../wa-chatbot}/backend/configs:/app/configs:ro
+
+  dashboard:
+    build: ..
+    restart: unless-stopped
+    environment:
+      SQLITE_PATH: /data/dashboard/dashboard.db
+      CHATBOT_DB_PATH: /data/chatbot/sessions.db
+    volumes:
+      - ./data/dashboard:/data/dashboard
+      # Writable for SQLite's WAL index; the dashboard opens the database read-only.
+      - ./data/chatbot:/data/chatbot
+    # Behind the host's HTTPS reverse proxy only.
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8081}:8081"

@@ -43,6 +43,10 @@ After 5 failed sign-ins an account waits 15 minutes; restarting the server clear
 
 Chatbot history (names, numbers and message text) is visible under Chatbot Analytics to every signed-in account.
 
+## Deploy
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Check
 
 ```bash
